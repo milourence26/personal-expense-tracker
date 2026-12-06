@@ -79,8 +79,9 @@
   background: var(--color-income);
 }
 
-.status-dot.demo {
-  background: var(--color-warning);
+.status-dot.demo,
+.status-dot.local {
+  background: var(--color-primary);
 }
 
 .header-controls {
@@ -1064,6 +1065,37 @@
 .auth-info-box p {
   margin: 4px 0 0;
   color: var(--color-text-muted);
+}
+
+.data-tab-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.workspace-tools-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.workspace-tools-grid .btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+}
+
+.file-trigger-btn {
+  cursor: pointer;
+}
+
+.confirm-inline-group {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 @media (max-width: 680px) {

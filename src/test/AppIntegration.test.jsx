@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
@@ -32,7 +32,11 @@ function createMemoryStorage() {
 }
 
 describe("Personal Expense Tracker end-to-end integration", () => {
-  it("renders seeded Demo Mode data, charts, accessible category breakdown, and handles add/edit/delete", async () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it("starts clean with zero fake data, handles add/edit/delete, and updates charts live", async () => {
     const user = userEvent.setup();
     const repo = createLocalTransactionRepo(
       createMemoryStorage(),
@@ -42,24 +46,14 @@ describe("Personal Expense Tracker end-to-end integration", () => {
 
     render(<App repo={repo} initialMonthKey="2026-12" />);
 
-    expect(screen.getByText(/Demo Mode/i)).toBeInTheDocument();
-    const barChart = screen.getByTestId("cashflow-bar-chart");
-    expect(barChart).toBeInTheDocument();
-    expect(barChart).toHaveAttribute("aria-label");
+    expect(screen.queryByText(/Demo Mode/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/Saved on This Device/i)).toBeInTheDocument();
+    expect(screen.getByText(/no transactions found/i)).toBeInTheDocument();
     expect(
-      screen.getByRole("table", { name: /monthly cash flow summary/i }),
+      screen.getByText(/no cash flow data in this 6-month window/i),
     ).toBeInTheDocument();
-    const doughnutChart = screen.getByTestId("category-doughnut-chart");
-    expect(doughnutChart).toBeInTheDocument();
-    expect(doughnutChart).toHaveAttribute("aria-label");
 
-    // Accessible category breakdown list displays ranked categories with percentages
-    const breakdownList = screen.getByRole("list", {
-      name: /expense breakdown by category/i,
-    });
-    expect(within(breakdownList).getByText("Housing & Rent")).toBeInTheDocument();
-
-    // Add a new expense and verify history + KPIs update
+    // Add a real expense and verify charts, breakdown, and history appear
     await user.type(screen.getByLabelText(/^amount$/i), "500.00");
     await user.selectOptions(screen.getByLabelText(/^category$/i), "healthcare");
     const dateInput = screen.getByLabelText(/^date$/i);
@@ -69,6 +63,18 @@ describe("Personal Expense Tracker end-to-end integration", () => {
     await user.click(screen.getByRole("button", { name: /add expense/i }));
 
     expect(await screen.findByText("Dental checkup")).toBeInTheDocument();
+    const barChart = screen.getByTestId("cashflow-bar-chart");
+    expect(barChart).toBeInTheDocument();
+    expect(barChart).toHaveAttribute("aria-label");
+    expect(
+      screen.getByRole("table", { name: /monthly cash flow summary/i }),
+    ).toBeInTheDocument();
+    const doughnutChart = screen.getByTestId("category-doughnut-chart");
+    expect(doughnutChart).toBeInTheDocument();
+
+    const breakdownList = screen.getByRole("list", {
+      name: /expense breakdown by category/i,
+    });
     expect(within(breakdownList).getByText("Healthcare")).toBeInTheDocument();
 
     // Edit the created transaction
@@ -86,6 +92,7 @@ describe("Personal Expense Tracker end-to-end integration", () => {
       screen.getByRole("button", { name: /confirm delete dental cleaning/i }),
     );
     expect(screen.queryByText("Dental cleaning")).not.toBeInTheDocument();
+    expect(screen.getByText(/no transactions found/i)).toBeInTheDocument();
   });
 
   it("renders accessible empty states and em-dash savings rate on an empty future month", async () => {
@@ -94,6 +101,7 @@ describe("Personal Expense Tracker end-to-end integration", () => {
       createMemoryStorage(),
       "test:empty-month",
       "2026-12",
+      { seedOnEmpty: true },
     );
 
     render(<App repo={repo} initialMonthKey="2026-12" />);
@@ -109,7 +117,7 @@ describe("Personal Expense Tracker end-to-end integration", () => {
 
   it("renders an accessible empty state for Monthly Cash Flow when all 6 months have zero activity", () => {
     const emptyRepo = {
-      mode: "demo",
+      mode: "local",
       subscribe(onData) {
         onData([]);
         return () => {};

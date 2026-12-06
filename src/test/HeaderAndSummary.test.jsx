@@ -5,25 +5,24 @@ import HeaderBar from "../components/HeaderBar";
 import SummaryCards from "../components/SummaryCards";
 
 describe("HeaderBar", () => {
-  it("navigates previous/next months and toggles All Time mode", async () => {
+  it("navigates previous/next months, toggles All Time mode, and shows clean local storage status", async () => {
     const user = userEvent.setup();
     const onSelectMonth = vi.fn();
     const onToggleTheme = vi.fn();
-    const onResetDemo = vi.fn();
 
     render(
       <HeaderBar
         monthKey="2026-12"
         onSelectMonth={onSelectMonth}
-        mode="demo"
-        onResetDemo={onResetDemo}
+        mode="local"
         theme="dark"
         onToggleTheme={onToggleTheme}
       />,
     );
 
     expect(screen.getByText("Dec 2026")).toBeInTheDocument();
-    expect(screen.getByText(/Demo Mode/i)).toBeInTheDocument();
+    expect(screen.getByText(/Saved on This Device/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Demo Mode/i)).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /previous month/i }));
     expect(onSelectMonth).toHaveBeenCalledWith("2026-11");
@@ -34,27 +33,23 @@ describe("HeaderBar", () => {
     await user.click(screen.getByRole("button", { name: /all time/i }));
     expect(onSelectMonth).toHaveBeenCalledWith(null);
 
-    await user.click(screen.getByRole("button", { name: /reset demo data/i }));
-    expect(onResetDemo).toHaveBeenCalledTimes(1);
-
     await user.click(screen.getByRole("button", { name: /switch to light theme/i }));
     expect(onToggleTheme).toHaveBeenCalledTimes(1);
   });
 
-  it("hides the Demo Mode banner when connected to Firebase", () => {
+  it("displays Firebase Cloud Synced status when connected to Firebase", () => {
     render(
       <HeaderBar
         monthKey="2026-12"
         onSelectMonth={vi.fn()}
         mode="firebase"
-        onResetDemo={vi.fn()}
         theme="light"
         onToggleTheme={vi.fn()}
       />,
     );
 
     expect(screen.queryByText(/Demo Mode/i)).not.toBeInTheDocument();
-    expect(screen.getByText(/Firebase Synced/i)).toBeInTheDocument();
+    expect(screen.getByText(/Firebase Cloud Synced/i)).toBeInTheDocument();
   });
 });
 

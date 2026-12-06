@@ -66,8 +66,8 @@ export default function AuthModal({ open, onClose, auth }) {
             </h2>
             <p className="panel-subtitle">
               {auth.isFirebase
-                ? "Optional sign-in to sync records across devices"
-                : "Running locally in Demo Mode — no sign-in required"}
+                ? "Sign in to sync your real data across phone and laptop"
+                : "Saved locally on this device — connect Firebase for cloud sync"}
             </p>
           </div>
           <button
@@ -85,11 +85,12 @@ export default function AuthModal({ open, onClose, auth }) {
             <div className="auth-info-box">
               <Cloud size={18} aria-hidden="true" />
               <div>
-                <strong>Guest Mode Active</strong>
+                <strong>Local Personal Storage Active</strong>
                 <p>
-                  No login is needed to use the app. Your data stays in this
-                  browser until you connect a Firebase project in{" "}
-                  <code>.env.local</code>.
+                  Your real transactions, budgets, and recurring bills are saved
+                  privately in this browser. Add your Firebase project keys in{" "}
+                  <code>.env.local</code> (or Vercel Environment Variables) to
+                  enable real-time cloud sync across devices.
                 </p>
               </div>
             </div>
@@ -128,7 +129,10 @@ export default function AuthModal({ open, onClose, auth }) {
               <ShieldCheck size={18} aria-hidden="true" />
               <div>
                 <strong>Signed in as {auth.displayLabel}</strong>
-                <p>Your transactions sync securely to your Firebase account.</p>
+                <p>
+                  Your transactions, budgets, and recurring bills sync securely
+                  across all your devices via Firebase Firestore.
+                </p>
               </div>
             </div>
             <button

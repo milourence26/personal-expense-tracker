@@ -2,7 +2,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Moon,
-  RotateCcw,
   Sun,
   UserCircle2,
 } from "lucide-react";
@@ -18,7 +17,6 @@ export default function HeaderBar({
   monthKey,
   onSelectMonth,
   mode,
-  onResetDemo,
   theme,
   onToggleTheme,
   currency,
@@ -38,10 +36,12 @@ export default function HeaderBar({
             <h1 className="brand-title">Personal Expense Tracker</h1>
             <p className="brand-subtitle">
               <span
-                className={`status-dot ${mode === "firebase" ? "firebase" : "demo"}`}
+                className={`status-dot ${mode === "firebase" ? "firebase" : "local"}`}
                 aria-hidden="true"
               />
-              {mode === "firebase" ? "Firebase Synced" : "Local Demo Storage"}
+              {mode === "firebase"
+                ? "Firebase Cloud Synced"
+                : "Saved on This Device"}
             </p>
           </div>
         </div>
@@ -125,26 +125,6 @@ export default function HeaderBar({
           </button>
         </div>
       </div>
-
-      {mode === "demo" && (
-        <div className="demo-banner" role="status">
-          <p className="demo-banner-text">
-            <strong>Demo Mode:</strong> Records are saved in your browser. Add
-            Firebase credentials in <code>.env.local</code> to sync live with
-            Firestore.
-          </p>
-          {onResetDemo && (
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={onResetDemo}
-            >
-              <RotateCcw size={14} aria-hidden="true" />
-              Reset Demo Data
-            </button>
-          )}
-        </div>
-      )}
     </header>
   );
 }

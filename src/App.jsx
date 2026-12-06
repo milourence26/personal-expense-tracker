@@ -34,6 +34,7 @@ import {
 import { computeBudgetProgress } from "./domain/budgets.js";
 import { findDueRecurringTransactions } from "./domain/recurring.js";
 import { exportTransactionsToCsv } from "./domain/csv.js";
+import { createSeedTransactions } from "./services/seedData.js";
 
 function downloadCsv(filename, content) {
   const blob = new Blob([content], { type: "text/csv;charset=utf-8;" });
@@ -51,6 +52,7 @@ export default function App({ repo, initialMonthKey } = {}) {
   const { theme, toggleTheme } = useTheme();
   const { currency, setCurrency } = useCurrency();
   const auth = useAuth();
+  const syncUserId = auth.isFirebase ? (auth.user?.uid ?? null) : null;
   const {
     transactions,
     loading,
@@ -59,11 +61,25 @@ export default function App({ repo, initialMonthKey } = {}) {
     addTransaction,
     updateTransaction,
     deleteTransaction,
-    resetDemoData,
+    clearAllTransactions,
+    loadSampleTransactions,
   } = useTransactions(repo);
-  const { budgets, setCategoryBudget, resetBudgets } = useBudgets();
-  const { rules, addRule, toggleRule, deleteRule, resetRules } =
-    useRecurringRules();
+  const {
+    budgets,
+    setCategoryBudget,
+    replaceBudgets,
+    clearBudgets,
+    loadSampleBudgets,
+  } = useBudgets(syncUserId);
+  const {
+    rules,
+    addRule,
+    toggleRule,
+    deleteRule,
+    replaceRules,
+    clearRules,
+    loadSampleRules,
+  } = useRecurringRules(syncUserId);
 
   const [activeTab, setActiveTab] = useState("overview");
   const [authModalOpen, setAuthModalOpen] = useState(false);
@@ -164,14 +180,57 @@ export default function App({ repo, initialMonthKey } = {}) {
     }
   };
 
-  const handleResetDemo = resetDemoData
-    ? async () => {
-        setEditingTransaction(null);
-        resetBudgets();
-        resetRules();
-        await resetDemoData();
+  const handleClearAll = async () => {
+    setEditingTransaction(null);
+    clearBudgets();
+    clearRules();
+    await clearAllTransactions();
+  };
+
+  const handleLoadSampleData = async () => {
+    setEditingTransaction(null);
+    const targetMonth = monthKey ?? getCurrentMonthKey();
+    loadSampleBudgets();
+    loadSampleRules();
+    if (loadSampleTransactions) {
+      await loadSampleTransactions(targetMonth);
+      return;
+    }
+    const sampleRows = createSeedTransactions(targetMonth);
+    for (const row of sampleRows) {
+      const { id: _ignoredId, createdAt: _c, updatedAt: _u, ...payload } = row;
+      await addTransaction(payload);
+    }
+  };
+
+  const handleRestoreBackup = async (backup) => {
+    setEditingTransaction(null);
+    await clearAllTransactions();
+    for (const tx of backup.transactions) {
+      if (
+        tx &&
+        (tx.type === "income" || tx.type === "expense") &&
+        Number.isInteger(tx.amountCents) &&
+        tx.amountCents > 0 &&
+        typeof tx.categoryId === "string" &&
+        typeof tx.date === "string" &&
+        typeof tx.description === "string"
+      ) {
+        await addTransaction({
+          type: tx.type,
+          amountCents: tx.amountCents,
+          categoryId: tx.categoryId,
+          date: tx.date,
+          description: tx.description,
+          note: tx.note ?? "",
+          wallet: tx.wallet ?? "Cash",
+          ...(tx.recurringKey ? { recurringKey: tx.recurringKey } : {}),
+        });
       }
-    : undefined;
+    }
+    replaceBudgets(backup.budgets);
+    replaceRules(backup.recurringRules);
+  };
 
   const handlePostRecurring = async (items) => {
     for (const item of items) {
@@ -198,7 +257,6 @@ export default function App({ repo, initialMonthKey } = {}) {
         monthKey={monthKey}
         onSelectMonth={setMonthKey}
         mode={mode}
-        onResetDemo={handleResetDemo}
         theme={theme}
         onToggleTheme={toggleTheme}
         currency={currency}
@@ -343,8 +401,13 @@ export default function App({ repo, initialMonthKey } = {}) {
           <DataTransferPanel
             visibleTransactions={visibleTransactions}
             allTransactions={transactions}
+            budgets={budgets}
+            rules={rules}
             periodLabel={periodLabel}
             onImportRows={handleImportRows}
+            onRestoreBackup={handleRestoreBackup}
+            onClearAll={handleClearAll}
+            onLoadSampleData={handleLoadSampleData}
           />
         )}
       </main>

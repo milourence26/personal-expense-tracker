@@ -57,12 +57,26 @@ export function useTransactions(customRepo) {
     [repo],
   );
 
-  const resetDemoData = useCallback(async () => {
-    if (typeof repo.resetDemoData === "function") {
-      setError("");
-      await repo.resetDemoData();
+  const clearAllTransactions = useCallback(async () => {
+    setError("");
+    if (typeof repo.clearAll === "function") {
+      await repo.clearAll();
+      return;
     }
-  }, [repo]);
+    for (const tx of transactions) {
+      await repo.remove(tx.id);
+    }
+  }, [repo, transactions]);
+
+  const loadSampleTransactions = useCallback(
+    async (monthKey) => {
+      setError("");
+      if (typeof repo.loadSampleData === "function") {
+        await repo.loadSampleData(monthKey);
+      }
+    },
+    [repo],
+  );
 
   return {
     transactions,
@@ -72,7 +86,10 @@ export function useTransactions(customRepo) {
     addTransaction,
     updateTransaction,
     deleteTransaction,
-    resetDemoData:
-      typeof repo.resetDemoData === "function" ? resetDemoData : undefined,
+    clearAllTransactions,
+    loadSampleTransactions:
+      typeof repo.loadSampleData === "function"
+        ? loadSampleTransactions
+        : undefined,
   };
 }

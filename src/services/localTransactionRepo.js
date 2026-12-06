@@ -1,7 +1,7 @@
 import { createSeedTransactions } from "./seedData.js";
 import { getCurrentMonthKey } from "../domain/analytics.js";
 
-const DEFAULT_STORAGE_KEY = "personal-expense-tracker:transactions:v1";
+const DEFAULT_STORAGE_KEY = "personal-expense-tracker:transactions:v2";
 
 function getDefaultStorage() {
   try {
@@ -54,7 +54,9 @@ export function createLocalTransactionRepo(
   storage = getDefaultStorage(),
   storageKey = DEFAULT_STORAGE_KEY,
   anchorMonthKey = getCurrentMonthKey(),
+  options = {},
 ) {
+  const { seedOnEmpty = false } = options;
   const subscribers = new Set();
 
   function loadRecords() {
@@ -67,11 +69,11 @@ export function createLocalTransactionRepo(
         }
       }
     } catch {
-      // Corrupted storage falls back cleanly to seed data.
+      // Corrupted storage falls back cleanly to an empty real-data workspace.
     }
-    const seeded = createSeedTransactions(anchorMonthKey);
-    saveRecords(seeded);
-    return seeded;
+    const initial = seedOnEmpty ? createSeedTransactions(anchorMonthKey) : [];
+    saveRecords(initial);
+    return initial;
   }
 
   function saveRecords(records) {
@@ -92,7 +94,7 @@ export function createLocalTransactionRepo(
   }
 
   return {
-    mode: "demo",
+    mode: "local",
     subscribe(onData) {
       subscribers.add(onData);
       onData(items.map((tx) => ({ ...tx })));
@@ -139,8 +141,13 @@ export function createLocalTransactionRepo(
       saveRecords(items);
       emit();
     },
-    async resetDemoData() {
-      items = createSeedTransactions(anchorMonthKey);
+    async clearAll() {
+      items = [];
+      saveRecords(items);
+      emit();
+    },
+    async loadSampleData(targetMonthKey = anchorMonthKey) {
+      items = createSeedTransactions(targetMonthKey);
       saveRecords(items);
       emit();
     },

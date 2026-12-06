@@ -217,12 +217,13 @@ describe("Polish: focus management, charts reduced-motion, and demo reset", () =
     }
   });
 
-  it("exits edit mode cleanly when Reset Demo Data is clicked", async () => {
+  it("exits edit mode cleanly when Clear All Data is confirmed", async () => {
     const user = userEvent.setup();
     const repo = createLocalTransactionRepo(
       createMemoryStorage(),
       "test:reset-edit",
       "2026-12",
+      { seedOnEmpty: true },
     );
 
     render(<App repo={repo} initialMonthKey="2026-12" />);
@@ -234,7 +235,13 @@ describe("Polish: focus management, charts reduced-motion, and demo reset", () =
       screen.getByRole("heading", { name: /edit transaction/i }),
     ).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /reset demo data/i }));
+    await user.click(screen.getByRole("button", { name: /import & export/i }));
+    await user.click(screen.getByRole("button", { name: /clear all data/i }));
+    await user.click(
+      screen.getByRole("button", { name: /confirm clear all/i }),
+    );
+    await user.click(screen.getByRole("button", { name: /^overview$/i }));
+
     expect(
       screen.getByRole("heading", { name: /add transaction/i }),
     ).toBeInTheDocument();

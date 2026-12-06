@@ -51,6 +51,7 @@ describe("Personal Expense Tracker v2 features", () => {
       createMemoryStorage(),
       "test:v2-overview",
       "2026-12",
+      { seedOnEmpty: true },
     );
 
     const { container } = render(<App repo={repo} initialMonthKey="2026-12" />);
@@ -75,7 +76,7 @@ describe("Personal Expense Tracker v2 features", () => {
     expect(screen.getByLabelText(/^category$/i)).toHaveValue("transport");
   });
 
-  it("supports Budgets & Automation tab (set budget + post due recurring entries) and Account modal", async () => {
+  it("supports Budgets & Automation tab, Account modal, optional Load Sample Data, and Clear All Data", async () => {
     const user = userEvent.setup();
     const repo = createLocalTransactionRepo(
       createMemoryStorage(),
@@ -85,13 +86,20 @@ describe("Personal Expense Tracker v2 features", () => {
 
     render(<App repo={repo} initialMonthKey="2026-12" />);
 
-    // Open Account modal and save guest display name
+    // Open Account modal and save display name
     await user.click(screen.getByRole("button", { name: /^account$/i }));
     expect(screen.getByRole("dialog", { name: /account & sync/i })).toBeInTheDocument();
     await user.type(screen.getByLabelText(/your display name/i), "Milourence");
     await user.click(screen.getByRole("button", { name: /save display name/i }));
     await user.click(screen.getByRole("button", { name: /close account dialog/i }));
     expect(screen.getByRole("button", { name: /milourence/i })).toBeInTheDocument();
+
+    // Opt in to Load Sample Data from Import & Export tab
+    await user.click(screen.getByRole("button", { name: /import & export/i }));
+    await user.click(screen.getByRole("button", { name: /load sample data/i }));
+    expect(
+      await screen.findByText(/loaded optional sample data/i),
+    ).toBeInTheDocument();
 
     // Navigate to next month (Jan 2027) where 3 recurring entries are due
     await user.click(screen.getByRole("button", { name: /next month/i }));
@@ -128,5 +136,13 @@ describe("Personal Expense Tracker v2 features", () => {
       screen.getByText("Monthly software developer salary"),
     ).toBeInTheDocument();
     expect(screen.getByText("Apartment rent")).toBeInTheDocument();
+
+    // Clear all data via Workspace Management
+    await user.click(screen.getByRole("button", { name: /import & export/i }));
+    await user.click(screen.getByRole("button", { name: /clear all data/i }));
+    await user.click(screen.getByRole("button", { name: /confirm clear all/i }));
+    expect(
+      await screen.findByText(/cleared all transactions, budgets, and recurring rules/i),
+    ).toBeInTheDocument();
   });
 });

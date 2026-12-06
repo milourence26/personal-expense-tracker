@@ -1,9 +1,11 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { doc, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
 import { DEFAULT_DEMO_BUDGETS } from "../domain/budgets.js";
+import { getFirebaseServices } from "../services/firebase.js";
 
-const STORAGE_KEY = "personal-expense-tracker:budgets:v1";
+const STORAGE_KEY = "personal-expense-tracker:budgets:v2";
 
-function loadBudgets() {
+function loadLocalBudgets() {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
@@ -13,12 +15,12 @@ function loadBudgets() {
       }
     }
   } catch {
-    // Fallback to default budgets.
+    // Fallback cleanly to empty budgets.
   }
-  return { ...DEFAULT_DEMO_BUDGETS };
+  return {};
 }
 
-function saveBudgets(budgets) {
+function saveLocalBudgets(budgets) {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(budgets));
   } catch {
@@ -26,27 +28,101 @@ function saveBudgets(budgets) {
   }
 }
 
-export function useBudgets() {
-  const [budgets, setBudgets] = useState(loadBudgets);
+export function useBudgets(userId = null) {
+  const [budgets, setBudgets] = useState(loadLocalBudgets);
 
-  const setCategoryBudget = useCallback((categoryId, limitCents) => {
-    setBudgets((prev) => {
-      const next = { ...prev };
-      if (!limitCents || limitCents <= 0) {
-        delete next[categoryId];
-      } else {
-        next[categoryId] = limitCents;
-      }
-      saveBudgets(next);
-      return next;
-    });
-  }, []);
+  useEffect(() => {
+    if (!userId) return undefined;
+    const services = getFirebaseServices();
+    if (!services?.db) return undefined;
 
-  const resetBudgets = useCallback(() => {
-    const fresh = { ...DEFAULT_DEMO_BUDGETS };
-    saveBudgets(fresh);
-    setBudgets(fresh);
-  }, []);
+    const docRef = doc(services.db, "users", userId, "settings", "budgets");
+    const unsubscribe = onSnapshot(
+      docRef,
+      (snapshot) => {
+        if (snapshot.exists()) {
+          const data = snapshot.data();
+          const limits =
+            data?.limits &&
+            typeof data.limits === "object" &&
+            !Array.isArray(data.limits)
+              ? data.limits
+              : {};
+          saveLocalBudgets(limits);
+          setBudgets(limits);
+        } else {
+          setBudgets({});
+        }
+      },
+      () => {
+        // Keep local copy if Firestore read is unavailable.
+      },
+    );
 
-  return { budgets, setCategoryBudget, resetBudgets };
+    return () => unsubscribe();
+  }, [userId]);
+
+  const persistBudgets = useCallback(
+    (next) => {
+      saveLocalBudgets(next);
+      if (!userId) return;
+      const services = getFirebaseServices();
+      if (!services?.db) return;
+      const docRef = doc(services.db, "users", userId, "settings", "budgets");
+      setDoc(
+        docRef,
+        { limits: next, updatedAt: serverTimestamp() },
+        { merge: true },
+      ).catch(() => {
+        // Ignore transient offline sync errors; Firestore retries when online.
+      });
+    },
+    [userId],
+  );
+
+  const setCategoryBudget = useCallback(
+    (categoryId, limitCents) => {
+      setBudgets((prev) => {
+        const next = { ...prev };
+        if (!limitCents || limitCents <= 0) {
+          delete next[categoryId];
+        } else {
+          next[categoryId] = limitCents;
+        }
+        persistBudgets(next);
+        return next;
+      });
+    },
+    [persistBudgets],
+  );
+
+  const replaceBudgets = useCallback(
+    (nextBudgets) => {
+      const clean =
+        nextBudgets &&
+        typeof nextBudgets === "object" &&
+        !Array.isArray(nextBudgets)
+          ? { ...nextBudgets }
+          : {};
+      persistBudgets(clean);
+      setBudgets(clean);
+    },
+    [persistBudgets],
+  );
+
+  const clearBudgets = useCallback(() => {
+    replaceBudgets({});
+  }, [replaceBudgets]);
+
+  const loadSampleBudgets = useCallback(() => {
+    replaceBudgets({ ...DEFAULT_DEMO_BUDGETS });
+  }, [replaceBudgets]);
+
+  return {
+    budgets,
+    setCategoryBudget,
+    replaceBudgets,
+    clearBudgets,
+    loadSampleBudgets,
+  };
 }

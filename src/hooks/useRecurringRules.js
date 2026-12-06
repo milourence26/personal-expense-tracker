@@ -1,9 +1,11 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { doc, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
 import { createSeedRecurringRules } from "../domain/recurring.js";
+import { getFirebaseServices } from "../services/firebase.js";
 
-const STORAGE_KEY = "personal-expense-tracker:recurring:v1";
+const STORAGE_KEY = "personal-expense-tracker:recurring:v2";
 
-function loadRules() {
+function loadLocalRules() {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
@@ -13,12 +15,12 @@ function loadRules() {
       }
     }
   } catch {
-    // Fallback to seed recurring rules.
+    // Fallback cleanly to empty recurring rules.
   }
-  return createSeedRecurringRules();
+  return [];
 }
 
-function saveRules(rules) {
+function saveLocalRules(rules) {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(rules));
   } catch {
@@ -26,45 +28,117 @@ function saveRules(rules) {
   }
 }
 
-export function useRecurringRules() {
-  const [rules, setRules] = useState(loadRules);
+export function useRecurringRules(userId = null) {
+  const [rules, setRules] = useState(loadLocalRules);
 
-  const addRule = useCallback((ruleInput) => {
-    const nextRule = {
-      ...ruleInput,
-      id: `rec_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-      active: true,
-    };
-    setRules((prev) => {
-      const next = [nextRule, ...prev];
-      saveRules(next);
-      return next;
-    });
-  }, []);
+  useEffect(() => {
+    if (!userId) return undefined;
+    const services = getFirebaseServices();
+    if (!services?.db) return undefined;
 
-  const toggleRule = useCallback((id) => {
-    setRules((prev) => {
-      const next = prev.map((r) =>
-        r.id === id ? { ...r, active: !r.active } : r,
-      );
-      saveRules(next);
-      return next;
-    });
-  }, []);
+    const docRef = doc(services.db, "users", userId, "settings", "recurring");
+    const unsubscribe = onSnapshot(
+      docRef,
+      (snapshot) => {
+        if (snapshot.exists()) {
+          const data = snapshot.data();
+          const remoteRules = Array.isArray(data?.rules) ? data.rules : [];
+          saveLocalRules(remoteRules);
+          setRules(remoteRules);
+        } else {
+          setRules([]);
+        }
+      },
+      () => {
+        // Keep local copy if Firestore read is unavailable.
+      },
+    );
 
-  const deleteRule = useCallback((id) => {
-    setRules((prev) => {
-      const next = prev.filter((r) => r.id !== id);
-      saveRules(next);
-      return next;
-    });
-  }, []);
+    return () => unsubscribe();
+  }, [userId]);
 
-  const resetRules = useCallback(() => {
-    const seeded = createSeedRecurringRules();
-    saveRules(seeded);
-    setRules(seeded);
-  }, []);
+  const persistRules = useCallback(
+    (next) => {
+      saveLocalRules(next);
+      if (!userId) return;
+      const services = getFirebaseServices();
+      if (!services?.db) return;
+      const docRef = doc(services.db, "users", userId, "settings", "recurring");
+      setDoc(
+        docRef,
+        { rules: next, updatedAt: serverTimestamp() },
+        { merge: true },
+      ).catch(() => {
+        // Ignore transient offline sync errors.
+      });
+    },
+    [userId],
+  );
 
-  return { rules, addRule, toggleRule, deleteRule, resetRules };
+  const addRule = useCallback(
+    (ruleInput) => {
+      const nextRule = {
+        ...ruleInput,
+        id: `rec_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        active: true,
+      };
+      setRules((prev) => {
+        const next = [nextRule, ...prev];
+        persistRules(next);
+        return next;
+      });
+    },
+    [persistRules],
+  );
+
+  const toggleRule = useCallback(
+    (id) => {
+      setRules((prev) => {
+        const next = prev.map((r) =>
+          r.id === id ? { ...r, active: !r.active } : r,
+        );
+        persistRules(next);
+        return next;
+      });
+    },
+    [persistRules],
+  );
+
+  const deleteRule = useCallback(
+    (id) => {
+      setRules((prev) => {
+        const next = prev.filter((r) => r.id !== id);
+        persistRules(next);
+        return next;
+      });
+    },
+    [persistRules],
+  );
+
+  const replaceRules = useCallback(
+    (nextRules) => {
+      const clean = Array.isArray(nextRules) ? [...nextRules] : [];
+      persistRules(clean);
+      setRules(clean);
+    },
+    [persistRules],
+  );
+
+  const clearRules = useCallback(() => {
+    replaceRules([]);
+  }, [replaceRules]);
+
+  const loadSampleRules = useCallback(() => {
+    replaceRules(createSeedRecurringRules());
+  }, [replaceRules]);
+
+  return {
+    rules,
+    addRule,
+    toggleRule,
+    deleteRule,
+    replaceRules,
+    clearRules,
+    loadSampleRules,
+  };
 }
