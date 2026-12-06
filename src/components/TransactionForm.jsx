@@ -48,7 +48,11 @@ export default function TransactionForm({
   const [submitError, setSubmitError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [errorTriggerCount, setErrorTriggerCount] = useState(0);
+  const [submitErrorCount, setSubmitErrorCount] = useState(0);
+  const sectionRef = useRef(null);
+  const amountInputRef = useRef(null);
   const errorSummaryRef = useRef(null);
+  const submitErrorRef = useRef(null);
   const prevEditingRef = useRef(editingTransaction);
 
   useEffect(() => {
@@ -57,6 +61,13 @@ export default function TransactionForm({
       setForm(createInitialForm(editingTransaction, defaultDate));
       setErrors({});
       setSubmitError("");
+      if (editingTransaction) {
+        sectionRef.current?.scrollIntoView?.({
+          behavior: "smooth",
+          block: "nearest",
+        });
+        amountInputRef.current?.focus();
+      }
     }
   }, [editingTransaction, defaultDate]);
 
@@ -75,6 +86,12 @@ export default function TransactionForm({
       errorSummaryRef.current.focus();
     }
   }, [errorTriggerCount]);
+
+  useEffect(() => {
+    if (submitErrorCount > 0 && submitErrorRef.current) {
+      submitErrorRef.current.focus();
+    }
+  }, [submitErrorCount]);
 
   const categories = getCategoriesByType(form.type);
   const isEditing = Boolean(editingTransaction);
@@ -146,6 +163,7 @@ export default function TransactionForm({
       setSubmitError(
         err instanceof Error ? err.message : "Could not save transaction.",
       );
+      setSubmitErrorCount((c) => c + 1);
     } finally {
       setSubmitting(false);
     }
@@ -153,8 +171,20 @@ export default function TransactionForm({
 
   const errorEntries = Object.entries(errors);
 
+  const handleErrorLinkClick = (event, targetId) => {
+    const el = document.getElementById(targetId);
+    if (el) {
+      event.preventDefault();
+      el.focus();
+    }
+  };
+
   return (
-    <section className="panel-card" aria-labelledby="tx-form-heading">
+    <section
+      ref={sectionRef}
+      className="panel-card"
+      aria-labelledby="tx-form-heading"
+    >
       <div className="panel-header">
         <h2 className="panel-title" id="tx-form-heading">
           {isEditing ? "Edit Transaction" : "Add Transaction"}
@@ -177,19 +207,30 @@ export default function TransactionForm({
               Please fix the highlighted fields:
             </h3>
             <ul className="error-summary-list">
-              {errorEntries.map(([field, message]) => (
-                <li key={field}>
-                  <a href={`#${FIELD_IDS[field] ?? "tx-form-heading"}`}>
-                    {message}
-                  </a>
-                </li>
-              ))}
+              {errorEntries.map(([field, message]) => {
+                const targetId = FIELD_IDS[field] ?? "tx-form-heading";
+                return (
+                  <li key={field}>
+                    <a
+                      href={`#${targetId}`}
+                      onClick={(event) => handleErrorLinkClick(event, targetId)}
+                    >
+                      {message}
+                    </a>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         )}
 
         {submitError && (
-          <div className="error-summary" role="alert">
+          <div
+            ref={submitErrorRef}
+            className="error-summary"
+            role="alert"
+            tabIndex={-1}
+          >
             <p className="error-summary-title">{submitError}</p>
           </div>
         )}
@@ -219,6 +260,7 @@ export default function TransactionForm({
               Amount
             </label>
             <input
+              ref={amountInputRef}
               id={FIELD_IDS.amount}
               name="amount"
               type="text"

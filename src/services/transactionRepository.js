@@ -17,5 +17,3 @@ export function getTransactionRepository() {
   }
   return defaultRepo;
 }
-
-export const transactionRepository = getTransactionRepository();

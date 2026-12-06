@@ -27,10 +27,18 @@ export default function ChartsPanel({
   periodLabel,
 }) {
   const isDark = theme === "dark";
+  const prefersReducedMotion =
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const textColor = isDark ? "#CBD5E1" : "#334155";
   const gridColor = isDark ? "rgba(255, 255, 255, 0.08)" : "rgba(15, 23, 42, 0.08)";
   const incomeColor = isDark ? "#34D399" : "#059669";
   const expenseColor = isDark ? "#F87171" : "#DC2626";
+  const cashFlowRangeLabel =
+    monthlySeries.length >= 2
+      ? `${monthlySeries[0].label} – ${monthlySeries[monthlySeries.length - 1].label} · Income vs. expenses`
+      : "6-month income vs. expenses";
 
   const barData = useMemo(
     () => ({
@@ -59,6 +67,7 @@ export default function ChartsPanel({
     () => ({
       responsive: true,
       maintainAspectRatio: false,
+      animation: prefersReducedMotion ? false : undefined,
       plugins: {
         legend: {
           position: "top",
@@ -86,7 +95,7 @@ export default function ChartsPanel({
         },
       },
     }),
-    [textColor, gridColor],
+    [textColor, gridColor, prefersReducedMotion],
   );
 
   const doughnutData = useMemo(
@@ -108,6 +117,7 @@ export default function ChartsPanel({
     () => ({
       responsive: true,
       maintainAspectRatio: false,
+      animation: prefersReducedMotion ? false : undefined,
       cutout: "66%",
       plugins: {
         legend: { display: false },
@@ -119,7 +129,7 @@ export default function ChartsPanel({
         },
       },
     }),
-    [],
+    [prefersReducedMotion],
   );
 
   const hasCashFlowData = monthlySeries.some(
@@ -133,7 +143,7 @@ export default function ChartsPanel({
           <h2 className="panel-title" id="cashflow-chart-heading">
             Monthly Cash Flow
           </h2>
-          <p className="panel-subtitle">6-month income vs. expenses</p>
+          <p className="panel-subtitle">{cashFlowRangeLabel}</p>
         </div>
 
         {!hasCashFlowData ? (

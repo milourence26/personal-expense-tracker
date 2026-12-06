@@ -93,13 +93,20 @@ export default function App({ repo, initialMonthKey } = {}) {
     }
   };
 
+  const handleResetDemo = resetDemoData
+    ? async () => {
+        setEditingTransaction(null);
+        await resetDemoData();
+      }
+    : undefined;
+
   return (
     <div className="app-shell">
       <HeaderBar
         monthKey={monthKey}
         onSelectMonth={setMonthKey}
         mode={mode}
-        onResetDemo={resetDemoData}
+        onResetDemo={handleResetDemo}
         theme={theme}
         onToggleTheme={toggleTheme}
       />
@@ -110,7 +117,7 @@ export default function App({ repo, initialMonthKey } = {}) {
         </div>
       )}
 
-      <main className="app-shell" style={{ padding: 0, width: "100%" }}>
+      <main className="app-main">
         <SummaryCards summary={summary} periodLabel={periodLabel} />
 
         <ChartsPanel

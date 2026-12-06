@@ -21,6 +21,9 @@ export function createFirestoreTransactionRepo({ db, auth }) {
   let signInPromise = null;
 
   async function ensureUserId() {
+    if (typeof auth.authStateReady === "function") {
+      await auth.authStateReady();
+    }
     if (auth.currentUser?.uid) {
       return auth.currentUser.uid;
     }

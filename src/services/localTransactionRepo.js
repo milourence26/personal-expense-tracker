@@ -4,8 +4,12 @@ import { getCurrentMonthKey } from "../domain/analytics.js";
 const DEFAULT_STORAGE_KEY = "personal-expense-tracker:transactions:v1";
 
 function getDefaultStorage() {
-  if (typeof window !== "undefined" && window.localStorage) {
-    return window.localStorage;
+  try {
+    if (typeof window !== "undefined" && window.localStorage) {
+      return window.localStorage;
+    }
+  } catch {
+    // Restricted environments (e.g. sandboxed iframes) may deny localStorage access.
   }
   const memory = new Map();
   return {

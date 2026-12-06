@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Briefcase,
   Car,
@@ -52,6 +52,17 @@ export default function TransactionList({
   const [confirmingId, setConfirmingId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
   const [deleteError, setDeleteError] = useState("");
+  const [focusDeleteId, setFocusDeleteId] = useState(null);
+  const deleteButtonRefs = useRef(new Map());
+
+  useEffect(() => {
+    if (!focusDeleteId) return;
+    const btn = deleteButtonRefs.current.get(focusDeleteId);
+    if (btn) {
+      btn.focus();
+    }
+    setFocusDeleteId(null);
+  }, [focusDeleteId]);
 
   const availableCategories =
     filters.type === "all"
@@ -206,7 +217,10 @@ export default function TransactionList({
                         <button
                           type="button"
                           className="btn-secondary"
-                          onClick={() => setConfirmingId(null)}
+                          onClick={() => {
+                            setConfirmingId(null);
+                            setFocusDeleteId(tx.id);
+                          }}
                         >
                           Cancel
                         </button>
@@ -222,10 +236,20 @@ export default function TransactionList({
                           <Pencil size={16} aria-hidden="true" />
                         </button>
                         <button
+                          ref={(node) => {
+                            if (node) {
+                              deleteButtonRefs.current.set(tx.id, node);
+                            } else {
+                              deleteButtonRefs.current.delete(tx.id);
+                            }
+                          }}
                           type="button"
                           className="icon-btn"
                           aria-label={`Delete ${tx.description}`}
-                          onClick={() => setConfirmingId(tx.id)}
+                          onClick={() => {
+                            setDeleteError("");
+                            setConfirmingId(tx.id);
+                          }}
                         >
                           <Trash2 size={16} aria-hidden="true" />
                         </button>

@@ -1,7 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
-import { transactionRepository } from "../services/transactionRepository.js";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { getTransactionRepository } from "../services/transactionRepository.js";
 
-export function useTransactions(repo = transactionRepository) {
+export function useTransactions(customRepo) {
+  const repo = useMemo(
+    () => customRepo ?? getTransactionRepository(),
+    [customRepo],
+  );
   const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");

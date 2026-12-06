@@ -10,7 +10,7 @@ export const CATEGORIES = [
   { id: "food", label: "Food & Dining", type: "expense", color: "#F97316", icon: "Utensils" },
   { id: "housing", label: "Housing & Rent", type: "expense", color: "#3B82F6", icon: "Home" },
   { id: "transport", label: "Transportation", type: "expense", color: "#06B6D4", icon: "Car" },
-  { id: "utilities", label: "Utilities", type: "expense", color: "#EAB308", icon: "Zap" },
+  { id: "utilities", label: "Utilities", type: "expense", color: "#B45309", icon: "Zap" },
   { id: "healthcare", label: "Healthcare", type: "expense", color: "#EC4899", icon: "HeartPulse" },
   { id: "shopping", label: "Shopping", type: "expense", color: "#A855F7", icon: "ShoppingBag" },
   { id: "entertainment", label: "Entertainment", type: "expense", color: "#F43F5E", icon: "Film" },
