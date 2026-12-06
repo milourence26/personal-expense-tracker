@@ -1,13 +1,29 @@
 import { useMemo, useState } from "react";
+import {
+  ArrowLeftRight,
+  LayoutDashboard,
+  PiggyBank,
+  Sparkles,
+} from "lucide-react";
 import HeaderBar from "./components/HeaderBar.jsx";
 import SummaryCards from "./components/SummaryCards.jsx";
 import ChartsPanel from "./components/ChartsPanel.jsx";
 import TransactionForm from "./components/TransactionForm.jsx";
 import TransactionList from "./components/TransactionList.jsx";
+import BudgetsPanel from "./components/BudgetsPanel.jsx";
+import RecurringPanel from "./components/RecurringPanel.jsx";
+import DataTransferPanel from "./components/DataTransferPanel.jsx";
+import AuthModal from "./components/AuthModal.jsx";
 import { useTheme } from "./hooks/useTheme.js";
+import { useCurrency } from "./hooks/useCurrency.js";
 import { useTransactions } from "./hooks/useTransactions.js";
+import { useBudgets } from "./hooks/useBudgets.js";
+import { useRecurringRules } from "./hooks/useRecurringRules.js";
+import { useAuth } from "./hooks/useAuth.js";
 import {
   computeCategoryBreakdown,
+  computeDailySpendingSeries,
+  computeMonthOverMonthDeltas,
   computeMonthlySeries,
   computeSummary,
   filterTransactions,
@@ -15,9 +31,26 @@ import {
   getCurrentMonthKey,
   getTodayDateString,
 } from "./domain/analytics.js";
+import { computeBudgetProgress } from "./domain/budgets.js";
+import { findDueRecurringTransactions } from "./domain/recurring.js";
+import { exportTransactionsToCsv } from "./domain/csv.js";
+
+function downloadCsv(filename, content) {
+  const blob = new Blob([content], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
 
 export default function App({ repo, initialMonthKey } = {}) {
   const { theme, toggleTheme } = useTheme();
+  const { currency, setCurrency } = useCurrency();
+  const auth = useAuth();
   const {
     transactions,
     loading,
@@ -28,7 +61,12 @@ export default function App({ repo, initialMonthKey } = {}) {
     deleteTransaction,
     resetDemoData,
   } = useTransactions(repo);
+  const { budgets, setCategoryBudget, resetBudgets } = useBudgets();
+  const { rules, addRule, toggleRule, deleteRule, resetRules } =
+    useRecurringRules();
 
+  const [activeTab, setActiveTab] = useState("overview");
+  const [authModalOpen, setAuthModalOpen] = useState(false);
   const [monthKey, setMonthKey] = useState(
     () => initialMonthKey ?? getCurrentMonthKey(),
   );
@@ -36,6 +74,7 @@ export default function App({ repo, initialMonthKey } = {}) {
     type: "all",
     categoryId: "all",
     query: "",
+    sortBy: "newest",
   });
   const [editingTransaction, setEditingTransaction] = useState(null);
 
@@ -57,6 +96,11 @@ export default function App({ repo, initialMonthKey } = {}) {
     [periodTransactions],
   );
 
+  const deltas = useMemo(
+    () => computeMonthOverMonthDeltas(transactions, monthKey),
+    [transactions, monthKey],
+  );
+
   const chartAnchorMonth = monthKey ?? getCurrentMonthKey();
 
   const monthlySeries = useMemo(
@@ -64,9 +108,36 @@ export default function App({ repo, initialMonthKey } = {}) {
     [transactions, chartAnchorMonth],
   );
 
+  const dailySeries = useMemo(
+    () => (monthKey ? computeDailySpendingSeries(transactions, monthKey) : []),
+    [transactions, monthKey],
+  );
+
   const categoryBreakdown = useMemo(
     () => computeCategoryBreakdown(periodTransactions, "expense"),
     [periodTransactions],
+  );
+
+  const budgetProgress = useMemo(
+    () => computeBudgetProgress(periodTransactions, budgets),
+    [periodTransactions, budgets],
+  );
+
+  const dueRecurring = useMemo(
+    () =>
+      findDueRecurringTransactions(
+        rules,
+        transactions,
+        monthKey ?? getCurrentMonthKey(),
+      ),
+    [rules, transactions, monthKey],
+  );
+
+  const alertCount = useMemo(
+    () =>
+      budgetProgress.filter((b) => b.status === "warning" || b.status === "over")
+        .length + dueRecurring.length,
+    [budgetProgress, dueRecurring],
   );
 
   const defaultDate = useMemo(() => {
@@ -96,9 +167,30 @@ export default function App({ repo, initialMonthKey } = {}) {
   const handleResetDemo = resetDemoData
     ? async () => {
         setEditingTransaction(null);
+        resetBudgets();
+        resetRules();
         await resetDemoData();
       }
     : undefined;
+
+  const handlePostRecurring = async (items) => {
+    for (const item of items) {
+      await addTransaction(item);
+    }
+  };
+
+  const handleImportRows = async (rows) => {
+    for (const row of rows) {
+      await addTransaction(row);
+    }
+  };
+
+  const handleExportVisible = () => {
+    downloadCsv(
+      `expenses-${periodLabel.toLowerCase().replace(/\s+/g, "-")}.csv`,
+      exportTransactionsToCsv(visibleTransactions),
+    );
+  };
 
   return (
     <div className="app-shell">
@@ -109,7 +201,48 @@ export default function App({ repo, initialMonthKey } = {}) {
         onResetDemo={handleResetDemo}
         theme={theme}
         onToggleTheme={toggleTheme}
+        currency={currency}
+        onCurrencyChange={setCurrency}
+        accountLabel={auth.displayLabel}
+        onOpenAuth={() => setAuthModalOpen(true)}
       />
+
+      <nav className="app-tabs" aria-label="Workspace sections">
+        <button
+          type="button"
+          className={`app-tab-btn ${activeTab === "overview" ? "active" : ""}`}
+          aria-current={activeTab === "overview" ? "page" : undefined}
+          onClick={() => setActiveTab("overview")}
+        >
+          <LayoutDashboard size={16} aria-hidden="true" />
+          <span>Overview</span>
+        </button>
+
+        <button
+          type="button"
+          className={`app-tab-btn ${activeTab === "automation" ? "active" : ""}`}
+          aria-current={activeTab === "automation" ? "page" : undefined}
+          onClick={() => setActiveTab("automation")}
+        >
+          <PiggyBank size={16} aria-hidden="true" />
+          <span>Budgets &amp; Automation</span>
+          {alertCount > 0 && (
+            <span className="tab-badge" aria-label={`${alertCount} items need attention`}>
+              {alertCount}
+            </span>
+          )}
+        </button>
+
+        <button
+          type="button"
+          className={`app-tab-btn ${activeTab === "data" ? "active" : ""}`}
+          aria-current={activeTab === "data" ? "page" : undefined}
+          onClick={() => setActiveTab("data")}
+        >
+          <ArrowLeftRight size={16} aria-hidden="true" />
+          <span>Import &amp; Export</span>
+        </button>
+      </nav>
 
       {error && (
         <div className="app-error-banner" role="alert">
@@ -118,38 +251,109 @@ export default function App({ repo, initialMonthKey } = {}) {
       )}
 
       <main className="app-main">
-        <SummaryCards summary={summary} periodLabel={periodLabel} />
+        {activeTab === "overview" && (
+          <>
+            {dueRecurring.length > 0 && (
+              <div className="automation-banner" role="status">
+                <div className="automation-banner-copy">
+                  <Sparkles size={16} aria-hidden="true" />
+                  <span>
+                    <strong>
+                      {dueRecurring.length} recurring{" "}
+                      {dueRecurring.length === 1 ? "entry" : "entries"} due
+                    </strong>{" "}
+                    for {formatMonthLabel(monthKey ?? getCurrentMonthKey())}.
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="btn-primary btn-compact"
+                  onClick={() => handlePostRecurring(dueRecurring)}
+                >
+                  Post Due Now
+                </button>
+              </div>
+            )}
 
-        <ChartsPanel
-          monthlySeries={monthlySeries}
-          categoryBreakdown={categoryBreakdown}
-          theme={theme}
-          periodLabel={periodLabel}
-        />
-
-        <div className="workspace-grid">
-          <TransactionForm
-            editingTransaction={editingTransaction}
-            defaultDate={defaultDate}
-            onSubmit={handleFormSubmit}
-            onCancelEdit={() => setEditingTransaction(null)}
-          />
-
-          {loading ? (
-            <section className="panel-card" aria-busy="true">
-              <p className="panel-subtitle">Loading transactions...</p>
-            </section>
-          ) : (
-            <TransactionList
-              transactions={visibleTransactions}
-              filters={filters}
-              onFiltersChange={setFilters}
-              onEdit={setEditingTransaction}
-              onDelete={handleDelete}
+            <SummaryCards
+              summary={summary}
+              periodLabel={periodLabel}
+              deltas={deltas}
+              currency={currency}
             />
-          )}
-        </div>
+
+            <ChartsPanel
+              monthlySeries={monthlySeries}
+              categoryBreakdown={categoryBreakdown}
+              dailySeries={dailySeries}
+              theme={theme}
+              periodLabel={periodLabel}
+              currency={currency}
+            />
+
+            <div className="workspace-grid">
+              <TransactionForm
+                editingTransaction={editingTransaction}
+                defaultDate={defaultDate}
+                onSubmit={handleFormSubmit}
+                onCancelEdit={() => setEditingTransaction(null)}
+              />
+
+              {loading ? (
+                <section className="panel-card" aria-busy="true">
+                  <p className="panel-subtitle">Loading transactions...</p>
+                </section>
+              ) : (
+                <TransactionList
+                  transactions={visibleTransactions}
+                  filters={filters}
+                  onFiltersChange={setFilters}
+                  onEdit={setEditingTransaction}
+                  onDelete={handleDelete}
+                  onExportCsv={handleExportVisible}
+                  currency={currency}
+                />
+              )}
+            </div>
+          </>
+        )}
+
+        {activeTab === "automation" && (
+          <div className="two-col-grid">
+            <BudgetsPanel
+              budgetProgress={budgetProgress}
+              periodLabel={periodLabel}
+              currency={currency}
+              onSetBudget={setCategoryBudget}
+            />
+            <RecurringPanel
+              rules={rules}
+              dueTransactions={dueRecurring}
+              targetMonthLabel={formatMonthLabel(monthKey ?? getCurrentMonthKey())}
+              currency={currency}
+              onAddRule={addRule}
+              onToggleRule={toggleRule}
+              onDeleteRule={deleteRule}
+              onPostDue={handlePostRecurring}
+            />
+          </div>
+        )}
+
+        {activeTab === "data" && (
+          <DataTransferPanel
+            visibleTransactions={visibleTransactions}
+            allTransactions={transactions}
+            periodLabel={periodLabel}
+            onImportRows={handleImportRows}
+          />
+        )}
       </main>
+
+      <AuthModal
+        open={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+        auth={auth}
+      />
     </div>
   );
 }

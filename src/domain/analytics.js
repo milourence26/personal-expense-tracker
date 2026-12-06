@@ -64,6 +64,7 @@ export function filterTransactions(transactions = [], filters = {}) {
     type = "all",
     categoryId = "all",
     query = "",
+    sortBy = "newest",
   } = filters;
 
   const normalizedQuery = query.trim().toLowerCase();
@@ -87,6 +88,7 @@ export function filterTransactions(transactions = [], filters = {}) {
         const haystack = [
           tx.description ?? "",
           tx.note ?? "",
+          tx.wallet ?? "",
           category?.label ?? "",
         ]
           .join(" ")
@@ -98,6 +100,13 @@ export function filterTransactions(transactions = [], filters = {}) {
       return true;
     })
     .sort((a, b) => {
+      if (sortBy === "amount-desc") {
+        const diff = (b.amountCents ?? 0) - (a.amountCents ?? 0);
+        if (diff !== 0) return diff;
+      } else if (sortBy === "amount-asc") {
+        const diff = (a.amountCents ?? 0) - (b.amountCents ?? 0);
+        if (diff !== 0) return diff;
+      }
       const dateCmp = String(b.date ?? "").localeCompare(String(a.date ?? ""));
       if (dateCmp !== 0) return dateCmp;
       return (b.createdAt ?? 0) - (a.createdAt ?? 0);
@@ -193,4 +202,60 @@ export function computeCategoryBreakdown(transactions = [], type = "expense") {
       };
     })
     .sort((a, b) => b.totalCents - a.totalCents);
+}
+
+function pctDelta(current, previous) {
+  if (!previous || previous <= 0) return null;
+  return Math.round(((current - previous) / previous) * 1000) / 10;
+}
+
+export function computeMonthOverMonthDeltas(transactions = [], monthKey) {
+  if (!monthKey) {
+    return {
+      previousLabel: null,
+      incomeDeltaPct: null,
+      expenseDeltaPct: null,
+    };
+  }
+
+  const prevMonthKey = shiftMonthKey(monthKey, -1);
+  const currentSummary = computeSummary(
+    filterTransactions(transactions, { monthKey }),
+  );
+  const prevSummary = computeSummary(
+    filterTransactions(transactions, { monthKey: prevMonthKey }),
+  );
+
+  return {
+    previousLabel: formatMonthLabel(prevMonthKey),
+    incomeDeltaPct: pctDelta(currentSummary.incomeCents, prevSummary.incomeCents),
+    expenseDeltaPct: pctDelta(currentSummary.expenseCents, prevSummary.expenseCents),
+  };
+}
+
+export function computeDailySpendingSeries(transactions = [], monthKey) {
+  if (!monthKey) return [];
+  const { year, month } = parseMonthKey(monthKey);
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const totals = new Array(daysInMonth).fill(0);
+
+  for (const tx of transactions) {
+    if (tx.type !== "expense") continue;
+    if (typeof tx.date !== "string" || !tx.date.startsWith(`${monthKey}-`)) {
+      continue;
+    }
+    const dayNum = Number(tx.date.slice(8, 10));
+    if (dayNum >= 1 && dayNum <= daysInMonth && Number.isInteger(tx.amountCents)) {
+      totals[dayNum - 1] += tx.amountCents;
+    }
+  }
+
+  return totals.map((expenseCents, idx) => {
+    const day = String(idx + 1).padStart(2, "0");
+    return {
+      day,
+      date: `${monthKey}-${day}`,
+      expenseCents,
+    };
+  });
 }

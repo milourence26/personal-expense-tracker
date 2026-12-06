@@ -4,8 +4,10 @@ import {
   Moon,
   RotateCcw,
   Sun,
-  Wallet,
+  UserCircle2,
 } from "lucide-react";
+import BrandLogo from "./BrandLogo.jsx";
+import { SUPPORTED_CURRENCIES } from "../config/currency.js";
 import {
   formatMonthLabel,
   getCurrentMonthKey,
@@ -19,6 +21,10 @@ export default function HeaderBar({
   onResetDemo,
   theme,
   onToggleTheme,
+  currency,
+  onCurrencyChange,
+  accountLabel,
+  onOpenAuth,
 }) {
   const isAllTime = monthKey === null;
   const activeMonthForShift = monthKey ?? getCurrentMonthKey();
@@ -27,9 +33,7 @@ export default function HeaderBar({
     <header className="header-wrap">
       <div className="header-bar">
         <div className="brand-group">
-          <span className="brand-icon" aria-hidden="true">
-            <Wallet size={22} />
-          </span>
+          <BrandLogo size={44} />
           <div>
             <h1 className="brand-title">Personal Expense Tracker</h1>
             <p className="brand-subtitle">
@@ -75,6 +79,35 @@ export default function HeaderBar({
           >
             All Time
           </button>
+
+          {currency && onCurrencyChange && (
+            <label className="currency-select-wrap">
+              <span className="sr-only">Display currency</span>
+              <select
+                aria-label="Display currency"
+                className="currency-select"
+                value={currency}
+                onChange={(e) => onCurrencyChange(e.target.value)}
+              >
+                {SUPPORTED_CURRENCIES.map((item) => (
+                  <option key={item.code} value={item.code}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          {onOpenAuth && (
+            <button
+              type="button"
+              className="pill-btn"
+              onClick={onOpenAuth}
+            >
+              <UserCircle2 size={16} aria-hidden="true" />
+              <span>{accountLabel || "Account"}</span>
+            </button>
+          )}
 
           <button
             type="button"

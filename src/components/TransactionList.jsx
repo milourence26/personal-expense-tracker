@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   Briefcase,
   Car,
+  Download,
   Film,
   Gift,
   GraduationCap,
@@ -48,6 +49,8 @@ export default function TransactionList({
   onFiltersChange,
   onEdit,
   onDelete,
+  onExportCsv,
+  currency,
 }) {
   const [confirmingId, setConfirmingId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
@@ -87,13 +90,26 @@ export default function TransactionList({
   return (
     <section className="panel-card" aria-labelledby="tx-history-heading">
       <div className="panel-header">
-        <h2 className="panel-title" id="tx-history-heading">
-          Transaction History
-        </h2>
-        <p className="panel-subtitle">
-          {transactions.length}{" "}
-          {transactions.length === 1 ? "record" : "records"}
-        </p>
+        <div>
+          <h2 className="panel-title" id="tx-history-heading">
+            Transaction History
+          </h2>
+          <p className="panel-subtitle">
+            {transactions.length}{" "}
+            {transactions.length === 1 ? "record" : "records"}
+          </p>
+        </div>
+
+        {onExportCsv && transactions.length > 0 && (
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={onExportCsv}
+          >
+            <Download size={14} aria-hidden="true" />
+            Export CSV
+          </button>
+        )}
       </div>
 
       {deleteError && (
@@ -114,7 +130,7 @@ export default function TransactionList({
           id="tx-filter-search"
           type="search"
           className="field-input"
-          placeholder="Search description, category, or note..."
+          placeholder="Search description, wallet, category, or note..."
           value={filters.query}
           onChange={(e) =>
             onFiltersChange({ ...filters, query: e.target.value })
@@ -159,6 +175,22 @@ export default function TransactionList({
             </option>
           ))}
         </select>
+
+        <label className="sr-only" htmlFor="tx-filter-sort">
+          Sort transactions
+        </label>
+        <select
+          id="tx-filter-sort"
+          className="field-select"
+          value={filters.sortBy ?? "newest"}
+          onChange={(e) =>
+            onFiltersChange({ ...filters, sortBy: e.target.value })
+          }
+        >
+          <option value="newest">Newest first</option>
+          <option value="amount-desc">Highest amount</option>
+          <option value="amount-asc">Lowest amount</option>
+        </select>
       </div>
 
       {transactions.length === 0 ? (
@@ -192,6 +224,12 @@ export default function TransactionList({
                       <span>{category?.label ?? tx.categoryId}</span>
                       <span aria-hidden="true">·</span>
                       <span>{tx.date}</span>
+                      {tx.wallet && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="wallet-tag">{tx.wallet}</span>
+                        </>
+                      )}
                     </p>
                     {tx.note && <p className="tx-note">{tx.note}</p>}
                   </div>
@@ -199,7 +237,10 @@ export default function TransactionList({
 
                 <div className="tx-right">
                   <span className={`tx-amount ${tx.type}`}>
-                    {formatCurrency(signedCents, { showSign: true })}
+                    {formatCurrency(signedCents, {
+                      showSign: true,
+                      currencyCode: currency,
+                    })}
                   </span>
 
                   <div className="tx-actions">

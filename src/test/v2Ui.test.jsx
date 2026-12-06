@@ -1,0 +1,132 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+
+vi.mock("react-chartjs-2", () => ({
+  Bar: ({ data, "aria-label": ariaLabel }) => (
+    <div
+      data-testid="v2-bar-chart"
+      data-labels={data.labels.join(",")}
+      aria-label={ariaLabel}
+    />
+  ),
+  Line: ({ data, "aria-label": ariaLabel }) => (
+    <div
+      data-testid="v2-line-chart"
+      data-labels={data.labels.join(",")}
+      aria-label={ariaLabel}
+    />
+  ),
+  Doughnut: ({ data, "aria-label": ariaLabel }) => (
+    <div
+      data-testid="v2-doughnut-chart"
+      data-labels={data.labels.join(",")}
+      aria-label={ariaLabel}
+    />
+  ),
+}));
+
+import App from "../App";
+import { createLocalTransactionRepo } from "../services/localTransactionRepo";
+import { setActiveCurrency } from "../config/currency";
+
+function createMemoryStorage() {
+  const map = new Map();
+  return {
+    getItem: (k) => (map.has(k) ? map.get(k) : null),
+    setItem: (k, v) => map.set(k, String(v)),
+    removeItem: (k) => map.delete(k),
+  };
+}
+
+describe("Personal Expense Tracker v2 features", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    setActiveCurrency("PHP");
+  });
+
+  it("renders custom SVG brand logo, switches currency live, toggles daily chart, and auto-suggests category", async () => {
+    const user = userEvent.setup();
+    const repo = createLocalTransactionRepo(
+      createMemoryStorage(),
+      "test:v2-overview",
+      "2026-12",
+    );
+
+    const { container } = render(<App repo={repo} initialMonthKey="2026-12" />);
+
+    expect(container.querySelector(".brand-logo-svg")).toBeInTheDocument();
+
+    // Switch currency from PHP to USD
+    await user.selectOptions(screen.getByLabelText(/display currency/i), "USD");
+    const summarySection = screen.getByLabelText(/monthly financial summary/i);
+    expect(within(summarySection).getByText("$57,000.00")).toBeInTheDocument();
+
+    // Toggle 6-Month Cash Flow -> Daily Spending line chart
+    await user.click(screen.getByRole("button", { name: /^daily$/i }));
+    expect(screen.getByTestId("v2-line-chart")).toBeInTheDocument();
+
+    // Smart auto-categorization suggestion while typing description
+    await user.type(screen.getByLabelText(/^description$/i), "Grab ride home");
+    const applyBtn = screen.getByRole("button", {
+      name: /suggested category: transportation/i,
+    });
+    await user.click(applyBtn);
+    expect(screen.getByLabelText(/^category$/i)).toHaveValue("transport");
+  });
+
+  it("supports Budgets & Automation tab (set budget + post due recurring entries) and Account modal", async () => {
+    const user = userEvent.setup();
+    const repo = createLocalTransactionRepo(
+      createMemoryStorage(),
+      "test:v2-automation",
+      "2026-12",
+    );
+
+    render(<App repo={repo} initialMonthKey="2026-12" />);
+
+    // Open Account modal and save guest display name
+    await user.click(screen.getByRole("button", { name: /^account$/i }));
+    expect(screen.getByRole("dialog", { name: /account & sync/i })).toBeInTheDocument();
+    await user.type(screen.getByLabelText(/your display name/i), "Milourence");
+    await user.click(screen.getByRole("button", { name: /save display name/i }));
+    await user.click(screen.getByRole("button", { name: /close account dialog/i }));
+    expect(screen.getByRole("button", { name: /milourence/i })).toBeInTheDocument();
+
+    // Navigate to next month (Jan 2027) where 3 recurring entries are due
+    await user.click(screen.getByRole("button", { name: /next month/i }));
+    await user.click(
+      screen.getByRole("button", { name: /budgets & automation/i }),
+    );
+
+    expect(
+      screen.getByRole("heading", { name: /monthly category budgets/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: /recurring transactions/i }),
+    ).toBeInTheDocument();
+
+    // Set a new budget for Healthcare
+    await user.selectOptions(
+      screen.getByLabelText(/expense category/i),
+      "healthcare",
+    );
+    await user.type(screen.getByLabelText(/monthly limit/i), "3000");
+    await user.click(screen.getByRole("button", { name: /set budget/i }));
+    const budgetList = screen.getByRole("list", {
+      name: /monthly budget progress/i,
+    });
+    expect(within(budgetList).getByText("Healthcare")).toBeInTheDocument();
+
+    // Post due recurring entries for Jan 2027
+    await user.click(screen.getByRole("button", { name: /post 3 due/i }));
+    expect(screen.queryByRole("button", { name: /post 3 due/i })).not.toBeInTheDocument();
+
+    // Switch back to Overview and confirm posted transactions appear
+    await user.click(screen.getByRole("button", { name: /^overview$/i }));
+    expect(
+      screen.getByText("Monthly software developer salary"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Apartment rent")).toBeInTheDocument();
+  });
+});

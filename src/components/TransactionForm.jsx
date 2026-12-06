@@ -1,8 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Sparkles } from "lucide-react";
 import {
+  WALLETS,
   getCategoriesByType,
+  getCategoryById,
   getDefaultCategoryId,
 } from "../domain/categories.js";
+import { suggestCategory } from "../domain/autoCategorize.js";
 import { centsToInputString } from "../domain/money.js";
 import { validateTransactionInput } from "../domain/validation.js";
 
@@ -20,6 +24,7 @@ function createInitialForm(editingTransaction, defaultDate) {
       type: editingTransaction.type,
       amount: centsToInputString(editingTransaction.amountCents),
       categoryId: editingTransaction.categoryId,
+      wallet: editingTransaction.wallet ?? "",
       date: editingTransaction.date,
       description: editingTransaction.description ?? "",
       note: editingTransaction.note ?? "",
@@ -29,6 +34,7 @@ function createInitialForm(editingTransaction, defaultDate) {
     type: "expense",
     amount: "",
     categoryId: getDefaultCategoryId("expense"),
+    wallet: "",
     date: defaultDate,
     description: "",
     note: "",
@@ -96,6 +102,16 @@ export default function TransactionForm({
   const categories = getCategoriesByType(form.type);
   const isEditing = Boolean(editingTransaction);
 
+  const suggestedCategoryId = useMemo(() => {
+    const suggestion = suggestCategory(form.description, form.type);
+    if (!suggestion || suggestion === form.categoryId) return null;
+    return suggestion;
+  }, [form.description, form.type, form.categoryId]);
+
+  const suggestedCategory = suggestedCategoryId
+    ? getCategoryById(suggestedCategoryId)
+    : null;
+
   const handleTypeChange = (nextType) => {
     if (nextType === form.type) return;
     setForm((prev) => ({
@@ -154,6 +170,7 @@ export default function TransactionForm({
           type: form.type,
           amount: "",
           categoryId: getDefaultCategoryId(form.type),
+          wallet: form.wallet,
           date: form.date,
           description: "",
           note: "",
@@ -303,32 +320,54 @@ export default function TransactionForm({
           </div>
         </div>
 
-        <div className="field-group">
-          <label className="field-label" htmlFor={FIELD_IDS.categoryId}>
-            Category
-          </label>
-          <select
-            id={FIELD_IDS.categoryId}
-            name="categoryId"
-            className="field-select"
-            value={form.categoryId}
-            onChange={(e) => handleFieldChange("categoryId", e.target.value)}
-            aria-invalid={Boolean(errors.categoryId)}
-            aria-describedby={
-              errors.categoryId ? "tx-category-error" : undefined
-            }
-          >
-            {categories.map((cat) => (
-              <option key={cat.id} value={cat.id}>
-                {cat.label}
-              </option>
-            ))}
-          </select>
-          {errors.categoryId && (
-            <p className="field-error" id="tx-category-error">
-              {errors.categoryId}
-            </p>
-          )}
+        <div className="form-row-2">
+          <div className="field-group">
+            <label className="field-label" htmlFor={FIELD_IDS.categoryId}>
+              Category
+            </label>
+            <select
+              id={FIELD_IDS.categoryId}
+              name="categoryId"
+              className="field-select"
+              value={form.categoryId}
+              onChange={(e) => handleFieldChange("categoryId", e.target.value)}
+              aria-invalid={Boolean(errors.categoryId)}
+              aria-describedby={
+                errors.categoryId ? "tx-category-error" : undefined
+              }
+            >
+              {categories.map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  {cat.label}
+                </option>
+              ))}
+            </select>
+            {errors.categoryId && (
+              <p className="field-error" id="tx-category-error">
+                {errors.categoryId}
+              </p>
+            )}
+          </div>
+
+          <div className="field-group">
+            <label className="field-label" htmlFor="tx-wallet">
+              Wallet
+            </label>
+            <select
+              id="tx-wallet"
+              name="wallet"
+              className="field-select"
+              value={form.wallet}
+              onChange={(e) => handleFieldChange("wallet", e.target.value)}
+            >
+              <option value="">Unspecified</option>
+              {WALLETS.map((wallet) => (
+                <option key={wallet} value={wallet}>
+                  {wallet}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
         <div className="field-group">
@@ -354,6 +393,21 @@ export default function TransactionForm({
               errors.description ? "tx-description-error" : undefined
             }
           />
+          {suggestedCategory && (
+            <button
+              type="button"
+              className="suggestion-chip"
+              onClick={() =>
+                handleFieldChange("categoryId", suggestedCategory.id)
+              }
+            >
+              <Sparkles size={13} aria-hidden="true" />
+              <span>
+                Suggested category: <strong>{suggestedCategory.label}</strong> ·
+                Apply
+              </span>
+            </button>
+          )}
           {errors.description && (
             <p className="field-error" id="tx-description-error">
               {errors.description}

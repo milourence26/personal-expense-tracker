@@ -12,6 +12,8 @@ service cloud.firestore {
           'date',
           'description',
           'note',
+          'wallet',
+          'recurringKey',
           'createdAt',
           'updatedAt'
         ])

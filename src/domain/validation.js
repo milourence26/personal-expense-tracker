@@ -1,4 +1,4 @@
-import { getCategoryById } from "./categories.js";
+import { getCategoryById, WALLETS } from "./categories.js";
 import { parseAmountToCents } from "./money.js";
 
 const ISO_DATE_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -61,16 +61,22 @@ export function validateTransactionInput(input = {}) {
     return { valid: false, errors };
   }
 
+  const normalized = {
+    type,
+    amountCents,
+    categoryId: category.id,
+    date,
+    description,
+    note,
+  };
+
+  if (typeof input.wallet === "string" && WALLETS.includes(input.wallet.trim())) {
+    normalized.wallet = input.wallet.trim();
+  }
+
   return {
     valid: true,
     errors: {},
-    normalized: {
-      type,
-      amountCents,
-      categoryId: category.id,
-      date,
-      description,
-      note,
-    },
+    normalized,
   };
 }

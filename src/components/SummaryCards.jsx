@@ -1,7 +1,34 @@
 import { Percent, Scale, TrendingDown, TrendingUp } from "lucide-react";
 import { formatCurrency } from "../config/currency.js";
 
-export default function SummaryCards({ summary, periodLabel }) {
+function DeltaBadge({ pct, previousLabel, invertGood = false }) {
+  if (pct === null || pct === undefined || !previousLabel) return null;
+  const isUp = pct > 0;
+  const isFlat = pct === 0;
+  const tone = isFlat
+    ? "neutral"
+    : invertGood
+      ? isUp
+        ? "expense"
+        : "income"
+      : isUp
+        ? "income"
+        : "expense";
+  const arrow = isUp ? "↑" : pct < 0 ? "↓" : "→";
+
+  return (
+    <span className={`kpi-delta ${tone}`}>
+      {arrow} {Math.abs(pct)}% vs {previousLabel}
+    </span>
+  );
+}
+
+export default function SummaryCards({
+  summary,
+  periodLabel,
+  deltas,
+  currency,
+}) {
   const { incomeCents, expenseCents, netCents, savingsRate, count } = summary;
   const formattedRate =
     savingsRate === null || !Number.isFinite(savingsRate)
@@ -17,8 +44,16 @@ export default function SummaryCards({ summary, periodLabel }) {
             <TrendingUp size={16} />
           </span>
         </div>
-        <p className="kpi-value income">{formatCurrency(incomeCents)}</p>
-        <p className="kpi-meta">{periodLabel}</p>
+        <p className="kpi-value income">
+          {formatCurrency(incomeCents, { currencyCode: currency })}
+        </p>
+        <p className="kpi-meta">
+          <span>{periodLabel}</span>
+          <DeltaBadge
+            pct={deltas?.incomeDeltaPct}
+            previousLabel={deltas?.previousLabel}
+          />
+        </p>
       </article>
 
       <article className="kpi-card">
@@ -28,8 +63,17 @@ export default function SummaryCards({ summary, periodLabel }) {
             <TrendingDown size={16} />
           </span>
         </div>
-        <p className="kpi-value expense">{formatCurrency(expenseCents)}</p>
-        <p className="kpi-meta">{periodLabel}</p>
+        <p className="kpi-value expense">
+          {formatCurrency(expenseCents, { currencyCode: currency })}
+        </p>
+        <p className="kpi-meta">
+          <span>{periodLabel}</span>
+          <DeltaBadge
+            pct={deltas?.expenseDeltaPct}
+            previousLabel={deltas?.previousLabel}
+            invertGood
+          />
+        </p>
       </article>
 
       <article className="kpi-card">
@@ -44,7 +88,7 @@ export default function SummaryCards({ summary, periodLabel }) {
             netCents > 0 ? "income" : netCents < 0 ? "expense" : ""
           }`}
         >
-          {formatCurrency(netCents, { showSign: true })}
+          {formatCurrency(netCents, { showSign: true, currencyCode: currency })}
         </p>
         <p className="kpi-meta">
           {count} {count === 1 ? "transaction" : "transactions"}

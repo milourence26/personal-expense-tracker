@@ -1,3 +1,5 @@
+export const WALLETS = ["Cash", "Bank", "E-Wallet", "Credit Card"];
+
 export const CATEGORIES = [
   // Income categories
   { id: "salary", label: "Salary", type: "income", color: "#059669", icon: "Briefcase" },
