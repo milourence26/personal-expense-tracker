@@ -87,6 +87,16 @@ describe("filterTransactions", () => {
     expect(dec.map((t) => t.id)).toEqual(["t3", "t2", "t1"]);
   });
 
+  it("excludes transactions with missing or non-string dates when filtering by month", () => {
+    const withMalformed = [
+      ...SAMPLE_TXS,
+      { id: "bad-1", type: "expense", amountCents: 100, categoryId: "food", date: null, description: "Bad 1" },
+      { id: "bad-2", type: "expense", amountCents: 100, categoryId: "food", date: 20261201, description: "Bad 2" },
+    ];
+    const dec = filterTransactions(withMalformed, { monthKey: "2026-12" });
+    expect(dec.map((t) => t.id)).toEqual(["t3", "t2", "t1"]);
+  });
+
   it("supports All Time (null monthKey), type, categoryId, and search query filters", () => {
     const all = filterTransactions(SAMPLE_TXS, { monthKey: null });
     expect(all).toHaveLength(5);

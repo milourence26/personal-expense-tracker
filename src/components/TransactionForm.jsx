@@ -49,12 +49,26 @@ export default function TransactionForm({
   const [submitting, setSubmitting] = useState(false);
   const [errorTriggerCount, setErrorTriggerCount] = useState(0);
   const errorSummaryRef = useRef(null);
+  const prevEditingRef = useRef(editingTransaction);
 
   useEffect(() => {
-    setForm(createInitialForm(editingTransaction, defaultDate));
-    setErrors({});
-    setSubmitError("");
+    if (prevEditingRef.current !== editingTransaction) {
+      prevEditingRef.current = editingTransaction;
+      setForm(createInitialForm(editingTransaction, defaultDate));
+      setErrors({});
+      setSubmitError("");
+    }
   }, [editingTransaction, defaultDate]);
+
+  useEffect(() => {
+    if (editingTransaction) return;
+    setForm((prev) => {
+      const isUntouched =
+        prev.amount === "" && prev.description === "" && prev.note === "";
+      if (!isUntouched || prev.date === defaultDate) return prev;
+      return { ...prev, date: defaultDate };
+    });
+  }, [defaultDate, editingTransaction]);
 
   useEffect(() => {
     if (errorTriggerCount > 0 && errorSummaryRef.current) {

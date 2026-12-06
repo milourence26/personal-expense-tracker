@@ -394,13 +394,13 @@
 }
 
 .type-btn.active-expense {
-  background: var(--color-expense);
+  background: var(--color-expense-solid);
   color: #ffffff;
 }
 
 .type-btn.active-income {
-  background: var(--color-income);
-  color: #06281e;
+  background: var(--color-income-solid);
+  color: #ffffff;
 }
 
 .form-row-2 {
@@ -615,7 +615,7 @@
   padding: 0 10px;
   border: none;
   border-radius: var(--radius-sm);
-  background: var(--color-expense);
+  background: var(--color-expense-solid);
   color: #ffffff;
   font-size: 0.75rem;
   font-weight: 600;

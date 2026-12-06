@@ -51,6 +51,7 @@ export default function TransactionList({
 }) {
   const [confirmingId, setConfirmingId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
+  const [deleteError, setDeleteError] = useState("");
 
   const availableCategories =
     filters.type === "all"
@@ -58,10 +59,15 @@ export default function TransactionList({
       : CATEGORIES.filter((cat) => cat.type === filters.type);
 
   const handleConfirmDelete = async (id) => {
+    setDeleteError("");
     setDeletingId(id);
     try {
       await onDelete(id);
       setConfirmingId(null);
+    } catch (err) {
+      setDeleteError(
+        err instanceof Error ? err.message : "Could not delete transaction.",
+      );
     } finally {
       setDeletingId(null);
     }
@@ -78,6 +84,16 @@ export default function TransactionList({
           {transactions.length === 1 ? "record" : "records"}
         </p>
       </div>
+
+      {deleteError && (
+        <div
+          className="error-summary"
+          role="alert"
+          style={{ marginBottom: "var(--space-3)" }}
+        >
+          <p className="error-summary-title">{deleteError}</p>
+        </div>
+      )}
 
       <div className="filter-bar">
         <label className="sr-only" htmlFor="tx-filter-search">

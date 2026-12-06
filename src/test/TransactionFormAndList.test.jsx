@@ -100,6 +100,33 @@ describe("TransactionForm", () => {
     await user.click(screen.getByRole("button", { name: /cancel/i }));
     expect(onCancelEdit).toHaveBeenCalledTimes(1);
   });
+
+  it("preserves unsaved inputs when defaultDate changes due to month navigation", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <TransactionForm
+        editingTransaction={null}
+        defaultDate="2026-12-06"
+        onSubmit={vi.fn()}
+        onCancelEdit={vi.fn()}
+      />,
+    );
+
+    await user.type(screen.getByLabelText(/amount/i), "750.00");
+    await user.type(screen.getByLabelText(/description/i), "Unsaved entry");
+
+    rerender(
+      <TransactionForm
+        editingTransaction={null}
+        defaultDate="2026-11-01"
+        onSubmit={vi.fn()}
+        onCancelEdit={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByLabelText(/amount/i)).toHaveValue("750.00");
+    expect(screen.getByLabelText(/description/i)).toHaveValue("Unsaved entry");
+  });
 });
 
 describe("TransactionList", () => {
@@ -168,5 +195,27 @@ describe("TransactionList", () => {
     );
 
     expect(screen.getByText(/no transactions found/i)).toBeInTheDocument();
+  });
+
+  it("surfaces a visible alert when deleting a transaction fails", async () => {
+    const user = userEvent.setup();
+    const onDelete = vi.fn().mockRejectedValue(new Error("Delete failed offline"));
+
+    render(
+      <TransactionList
+        transactions={sampleItems}
+        filters={{ type: "all", categoryId: "all", query: "" }}
+        onFiltersChange={vi.fn()}
+        onEdit={vi.fn()}
+        onDelete={onDelete}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: /delete groceries/i }));
+    await user.click(screen.getByRole("button", { name: /confirm delete groceries/i }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /delete failed offline/i,
+    );
   });
 });

@@ -3,13 +3,18 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 vi.mock("react-chartjs-2", () => ({
-  Bar: ({ data }) => (
-    <div data-testid="cashflow-bar-chart" data-labels={data.labels.join(",")} />
+  Bar: ({ data, "aria-label": ariaLabel }) => (
+    <div
+      data-testid="cashflow-bar-chart"
+      data-labels={data.labels.join(",")}
+      aria-label={ariaLabel}
+    />
   ),
-  Doughnut: ({ data }) => (
+  Doughnut: ({ data, "aria-label": ariaLabel }) => (
     <div
       data-testid="category-doughnut-chart"
       data-labels={data.labels.join(",")}
+      aria-label={ariaLabel}
     />
   ),
 }));
@@ -38,8 +43,15 @@ describe("Personal Expense Tracker end-to-end integration", () => {
     render(<App repo={repo} initialMonthKey="2026-12" />);
 
     expect(screen.getByText(/Demo Mode/i)).toBeInTheDocument();
-    expect(screen.getByTestId("cashflow-bar-chart")).toBeInTheDocument();
-    expect(screen.getByTestId("category-doughnut-chart")).toBeInTheDocument();
+    const barChart = screen.getByTestId("cashflow-bar-chart");
+    expect(barChart).toBeInTheDocument();
+    expect(barChart).toHaveAttribute("aria-label");
+    expect(
+      screen.getByRole("table", { name: /monthly cash flow summary/i }),
+    ).toBeInTheDocument();
+    const doughnutChart = screen.getByTestId("category-doughnut-chart");
+    expect(doughnutChart).toBeInTheDocument();
+    expect(doughnutChart).toHaveAttribute("aria-label");
 
     // Accessible category breakdown list displays ranked categories with percentages
     const breakdownList = screen.getByRole("list", {
@@ -93,5 +105,25 @@ describe("Personal Expense Tracker end-to-end integration", () => {
     expect(screen.getByTestId("savings-rate-value")).toHaveTextContent("—");
     expect(screen.getByText(/no expense data for this period/i)).toBeInTheDocument();
     expect(screen.getByText(/no transactions found/i)).toBeInTheDocument();
+  });
+
+  it("renders an accessible empty state for Monthly Cash Flow when all 6 months have zero activity", () => {
+    const emptyRepo = {
+      mode: "demo",
+      subscribe(onData) {
+        onData([]);
+        return () => {};
+      },
+      add: vi.fn(),
+      update: vi.fn(),
+      remove: vi.fn(),
+    };
+
+    render(<App repo={emptyRepo} initialMonthKey="2026-12" />);
+
+    expect(
+      screen.getByText(/no cash flow data in this 6-month window/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("cashflow-bar-chart")).not.toBeInTheDocument();
   });
 });

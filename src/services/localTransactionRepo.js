@@ -22,6 +22,8 @@ function generateId() {
   return `tx_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
 }
 
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
 function isValidStoredArray(parsed) {
   return (
     Array.isArray(parsed) &&
@@ -30,8 +32,16 @@ function isValidStoredArray(parsed) {
         item &&
         typeof item === "object" &&
         typeof item.id === "string" &&
+        item.id.length > 0 &&
         (item.type === "income" || item.type === "expense") &&
-        Number.isInteger(item.amountCents),
+        Number.isInteger(item.amountCents) &&
+        item.amountCents > 0 &&
+        typeof item.categoryId === "string" &&
+        item.categoryId.length > 0 &&
+        typeof item.date === "string" &&
+        ISO_DATE_RE.test(item.date) &&
+        typeof item.description === "string" &&
+        item.description.trim().length > 0,
     )
   );
 }

@@ -70,7 +70,10 @@ export function filterTransactions(transactions = [], filters = {}) {
 
   return transactions
     .filter((tx) => {
-      if (monthKey && typeof tx.date === "string" && tx.date.slice(0, 7) !== monthKey) {
+      if (
+        monthKey &&
+        (typeof tx.date !== "string" || tx.date.slice(0, 7) !== monthKey)
+      ) {
         return false;
       }
       if (type && type !== "all" && tx.type !== type) {

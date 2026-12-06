@@ -72,6 +72,24 @@ describe("createLocalTransactionRepo", () => {
     unsubscribe();
   });
 
+  it("resets to seed records when stored JSON contains malformed transaction fields", () => {
+    const storage = createMemoryStorage({
+      "pet:tx": JSON.stringify([
+        { id: "bad-1", type: "expense", amountCents: -500 },
+      ]),
+    });
+    const repo = createLocalTransactionRepo(storage, "pet:tx", "2026-12");
+
+    let latest = [];
+    const unsubscribe = repo.subscribe((items) => {
+      latest = items;
+    });
+
+    expect(latest).toHaveLength(12);
+    expect(latest.every((item) => item.amountCents > 0 && typeof item.date === "string")).toBe(true);
+    unsubscribe();
+  });
+
   it("supports add, update, remove, and resetDemoData with subscriber notifications", async () => {
     const storage = createMemoryStorage();
     const repo = createLocalTransactionRepo(storage, "pet:tx", "2026-12");

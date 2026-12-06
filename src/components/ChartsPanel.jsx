@@ -122,6 +122,10 @@ export default function ChartsPanel({
     [],
   );
 
+  const hasCashFlowData = monthlySeries.some(
+    (bucket) => bucket.incomeCents > 0 || bucket.expenseCents > 0,
+  );
+
   return (
     <section className="two-col-grid" aria-label="Financial charts">
       <article className="panel-card" aria-labelledby="cashflow-chart-heading">
@@ -131,9 +135,47 @@ export default function ChartsPanel({
           </h2>
           <p className="panel-subtitle">6-month income vs. expenses</p>
         </div>
-        <div className="chart-canvas-wrap">
-          <Bar data={barData} options={barOptions} />
-        </div>
+
+        {!hasCashFlowData ? (
+          <div className="empty-state">
+            <strong>No cash flow data in this 6-month window</strong>
+            <p>
+              Add income or expense records to visualize monthly cash flow
+              trends.
+            </p>
+          </div>
+        ) : (
+          <>
+            <div className="chart-canvas-wrap">
+              <Bar
+                data={barData}
+                options={barOptions}
+                aria-label="Monthly cash flow bar chart comparing income and expenses over 6 months"
+              />
+            </div>
+            <table
+              className="sr-only"
+              aria-label="Monthly cash flow summary"
+            >
+              <thead>
+                <tr>
+                  <th scope="col">Month</th>
+                  <th scope="col">Income</th>
+                  <th scope="col">Expenses</th>
+                </tr>
+              </thead>
+              <tbody>
+                {monthlySeries.map((bucket) => (
+                  <tr key={bucket.monthKey}>
+                    <th scope="row">{bucket.label}</th>
+                    <td>{formatCurrency(bucket.incomeCents)}</td>
+                    <td>{formatCurrency(bucket.expenseCents)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </>
+        )}
       </article>
 
       <article className="panel-card" aria-labelledby="category-chart-heading">
@@ -155,7 +197,11 @@ export default function ChartsPanel({
         ) : (
           <div className="category-chart-layout">
             <div className="doughnut-wrap">
-              <Doughnut data={doughnutData} options={doughnutOptions} />
+              <Doughnut
+                data={doughnutData}
+                options={doughnutOptions}
+                aria-label={`Expense breakdown by category doughnut chart for ${periodLabel}`}
+              />
             </div>
             <ul
               className="breakdown-list"
