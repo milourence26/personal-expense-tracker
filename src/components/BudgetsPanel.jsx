@@ -3,6 +3,7 @@ import { AlertTriangle, CheckCircle2, Trash2 } from "lucide-react";
 import { getCategoriesByType } from "../domain/categories.js";
 import { parseAmountToCents } from "../domain/money.js";
 import { formatCurrency } from "../config/currency.js";
+import ModernSelect from "./ModernSelect.jsx";
 
 export default function BudgetsPanel({
   budgetProgress,
@@ -45,18 +46,17 @@ export default function BudgetsPanel({
           <label className="field-label" htmlFor="budget-category">
             Expense Category
           </label>
-          <select
+          <ModernSelect
             id="budget-category"
-            className="field-select"
+            ariaLabel="Expense Category"
             value={categoryId}
-            onChange={(e) => setCategoryId(e.target.value)}
-          >
-            {expenseCategories.map((cat) => (
-              <option key={cat.id} value={cat.id}>
-                {cat.label}
-              </option>
-            ))}
-          </select>
+            options={expenseCategories.map((cat) => ({
+              value: cat.id,
+              label: cat.label,
+              dotColor: cat.color,
+            }))}
+            onChange={setCategoryId}
+          />
         </div>
 
         <div className="field-group">
@@ -97,7 +97,7 @@ export default function BudgetsPanel({
           <p>Set a monthly limit above to track spending progress automatically.</p>
         </div>
       ) : (
-        <ul className="budget-list" aria-label="Monthly budget progress">
+        <ul className="budget-list custom-scroll" aria-label="Monthly budget progress">
           {budgetProgress.map((item) => {
             const clampedPct = Math.min(100, item.percentage);
             const statusText =

@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { CATEGORIES, getCategoryById } from "../domain/categories.js";
 import { formatCurrency } from "../config/currency.js";
+import ModernSelect from "./ModernSelect.jsx";
 
 const ICON_COMPONENTS = {
   Briefcase,
@@ -118,8 +119,32 @@ export default function TransactionList({
       ? (getCategoryById(filters.categoryId)?.label ?? filters.categoryId)
       : null;
 
+  const typeOptions = [
+    { value: "all", label: "All Types" },
+    { value: "expense", label: "Expenses" },
+    { value: "income", label: "Income" },
+  ];
+
+  const categoryOptions = [
+    { value: "all", label: "All Categories" },
+    ...availableCategories.map((cat) => ({
+      value: cat.id,
+      label: cat.label,
+      dotColor: cat.color,
+    })),
+  ];
+
+  const sortOptions = [
+    { value: "newest", label: "Newest" },
+    { value: "amount-desc", label: "Highest" },
+    { value: "amount-asc", label: "Lowest" },
+  ];
+
   return (
-    <section className="panel-card" aria-labelledby="tx-history-heading">
+    <section
+      className="panel-card tx-history-card"
+      aria-labelledby="tx-history-heading"
+    >
       <div className="panel-header">
         <div>
           <h2 className="panel-title" id="tx-history-heading">
@@ -207,64 +232,50 @@ export default function TransactionList({
               <label className="field-label" htmlFor="tx-filter-type">
                 Type
               </label>
-              <select
+              <ModernSelect
                 id="tx-filter-type"
-                aria-label="Filter by type"
-                className="field-select"
+                ariaLabel="Filter by type"
                 value={filters.type}
-                onChange={(e) =>
+                options={typeOptions}
+                onChange={(nextType) =>
                   onFiltersChange({
                     ...filters,
-                    type: e.target.value,
+                    type: nextType,
                     categoryId: "all",
                   })
                 }
-              >
-                <option value="all">All Types</option>
-                <option value="expense">Expenses</option>
-                <option value="income">Income</option>
-              </select>
+              />
             </div>
 
             <div className="field-group">
               <label className="field-label" htmlFor="tx-filter-category">
                 Category
               </label>
-              <select
+              <ModernSelect
                 id="tx-filter-category"
-                aria-label="Filter by category"
-                className="field-select"
+                ariaLabel="Filter by category"
                 value={filters.categoryId}
-                onChange={(e) =>
-                  onFiltersChange({ ...filters, categoryId: e.target.value })
+                options={categoryOptions}
+                onChange={(nextCategory) =>
+                  onFiltersChange({ ...filters, categoryId: nextCategory })
                 }
-              >
-                <option value="all">All Categories</option>
-                {availableCategories.map((cat) => (
-                  <option key={cat.id} value={cat.id}>
-                    {cat.label}
-                  </option>
-                ))}
-              </select>
+              />
             </div>
 
             <div className="field-group">
               <label className="field-label" htmlFor="tx-filter-sort">
                 Sort
               </label>
-              <select
+              <ModernSelect
                 id="tx-filter-sort"
-                aria-label="Sort transactions"
-                className="field-select"
+                ariaLabel="Sort transactions"
                 value={filters.sortBy ?? "newest"}
-                onChange={(e) =>
-                  onFiltersChange({ ...filters, sortBy: e.target.value })
+                options={sortOptions}
+                align="right"
+                onChange={(nextSort) =>
+                  onFiltersChange({ ...filters, sortBy: nextSort })
                 }
-              >
-                <option value="newest">Newest</option>
-                <option value="amount-desc">Highest</option>
-                <option value="amount-asc">Lowest</option>
-              </select>
+              />
             </div>
           </div>
 
@@ -341,7 +352,7 @@ export default function TransactionList({
           )}
         </div>
       ) : (
-        <ul className="tx-list">
+        <ul className="tx-list custom-scroll">
           {transactions.map((tx) => {
             const category = getCategoryById(tx.categoryId);
             const signedCents =

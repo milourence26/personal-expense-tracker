@@ -47,11 +47,11 @@ describe("TransactionForm", () => {
       />,
     );
 
-    const categorySelect = screen.getByLabelText(/category/i);
-    expect(categorySelect).toHaveValue("food");
+    const categorySelect = screen.getByRole("combobox", { name: /^category$/i });
+    expect(categorySelect).toHaveAttribute("data-value", "food");
 
     await user.click(screen.getByRole("button", { name: /^income$/i }));
-    expect(categorySelect).toHaveValue("salary");
+    expect(categorySelect).toHaveAttribute("data-value", "salary");
 
     await user.type(screen.getByLabelText(/amount/i), "1500.50");
     await user.type(screen.getByLabelText(/description/i), "Freelance deposit");
@@ -90,7 +90,9 @@ describe("TransactionForm", () => {
     );
 
     expect(screen.getByLabelText(/amount/i)).toHaveValue("245.00");
-    expect(screen.getByLabelText(/category/i)).toHaveValue("transport");
+    expect(
+      screen.getByRole("combobox", { name: /^category$/i }),
+    ).toHaveAttribute("data-value", "transport");
     expect(screen.getByLabelText(/description/i)).toHaveValue("Train pass");
 
     await user.click(screen.getByRole("button", { name: /save changes/i }));

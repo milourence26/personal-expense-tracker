@@ -25,7 +25,7 @@ export default function SidebarNav({
   onLogout,
 }) {
   return (
-    <aside className="app-sidebar" aria-label="Primary sidebar">
+    <aside className="app-sidebar custom-scroll" aria-label="Primary sidebar">
       <div className="sidebar-brand">
         <BrandLogo size={36} />
         <div className="brand-copy">

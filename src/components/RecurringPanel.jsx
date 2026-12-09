@@ -8,6 +8,7 @@ import {
 } from "../domain/categories.js";
 import { parseAmountToCents } from "../domain/money.js";
 import { formatCurrency } from "../config/currency.js";
+import ModernSelect from "./ModernSelect.jsx";
 
 export default function RecurringPanel({
   rules,
@@ -186,36 +187,30 @@ export default function RecurringPanel({
             <label className="field-label" htmlFor="rec-category">
               Category
             </label>
-            <select
+            <ModernSelect
               id="rec-category"
-              className="field-select"
+              ariaLabel="Category"
               value={categoryId}
-              onChange={(e) => setCategoryId(e.target.value)}
-            >
-              {categories.map((cat) => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.label}
-                </option>
-              ))}
-            </select>
+              options={categories.map((cat) => ({
+                value: cat.id,
+                label: cat.label,
+                dotColor: cat.color,
+              }))}
+              onChange={setCategoryId}
+            />
           </div>
 
           <div className="field-group">
             <label className="field-label" htmlFor="rec-wallet">
               Wallet
             </label>
-            <select
+            <ModernSelect
               id="rec-wallet"
-              className="field-select"
+              ariaLabel="Wallet"
               value={wallet}
-              onChange={(e) => setWallet(e.target.value)}
-            >
-              {WALLETS.map((w) => (
-                <option key={w} value={w}>
-                  {w}
-                </option>
-              ))}
-            </select>
+              options={WALLETS.map((w) => ({ value: w, label: w }))}
+              onChange={setWallet}
+            />
           </div>
         </div>
 
@@ -244,7 +239,7 @@ export default function RecurringPanel({
         </button>
       </form>
 
-      <ul className="tx-list" style={{ marginTop: "var(--space-4)" }}>
+      <ul className="tx-list recurring-list custom-scroll" style={{ marginTop: "var(--space-4)" }}>
         {rules.map((rule) => {
           const cat = getCategoryById(rule.categoryId);
           return (

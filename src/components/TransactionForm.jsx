@@ -9,6 +9,7 @@ import {
 import { suggestCategory } from "../domain/autoCategorize.js";
 import { centsToInputString } from "../domain/money.js";
 import { validateTransactionInput } from "../domain/validation.js";
+import ModernSelect from "./ModernSelect.jsx";
 
 const FIELD_IDS = {
   amount: "tx-amount",
@@ -349,23 +350,21 @@ export default function TransactionForm({
             <label className="field-label" htmlFor={FIELD_IDS.categoryId}>
               Category
             </label>
-            <select
+            <ModernSelect
               id={FIELD_IDS.categoryId}
-              name="categoryId"
-              className="field-select"
+              ariaLabel="Category"
               value={form.categoryId}
-              onChange={(e) => handleFieldChange("categoryId", e.target.value)}
-              aria-invalid={Boolean(errors.categoryId)}
-              aria-describedby={
+              options={categories.map((cat) => ({
+                value: cat.id,
+                label: cat.label,
+                dotColor: cat.color,
+              }))}
+              onChange={(nextValue) => handleFieldChange("categoryId", nextValue)}
+              ariaInvalid={Boolean(errors.categoryId)}
+              ariaDescribedBy={
                 errors.categoryId ? "tx-category-error" : undefined
               }
-            >
-              {categories.map((cat) => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.label}
-                </option>
-              ))}
-            </select>
+            />
             {errors.categoryId && (
               <p className="field-error" id="tx-category-error">
                 {errors.categoryId}
@@ -377,20 +376,16 @@ export default function TransactionForm({
             <label className="field-label" htmlFor="tx-wallet">
               Wallet
             </label>
-            <select
+            <ModernSelect
               id="tx-wallet"
-              name="wallet"
-              className="field-select"
+              ariaLabel="Wallet"
               value={form.wallet}
-              onChange={(e) => handleFieldChange("wallet", e.target.value)}
-            >
-              <option value="">Unspecified</option>
-              {WALLETS.map((wallet) => (
-                <option key={wallet} value={wallet}>
-                  {wallet}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: "", label: "Unspecified" },
+                ...WALLETS.map((wallet) => ({ value: wallet, label: wallet })),
+              ]}
+              onChange={(nextValue) => handleFieldChange("wallet", nextValue)}
+            />
           </div>
         </div>
 

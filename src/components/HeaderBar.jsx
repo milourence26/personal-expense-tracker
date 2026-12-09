@@ -8,12 +8,18 @@ import {
   UserCircle2,
 } from "lucide-react";
 import BrandLogo from "./BrandLogo.jsx";
+import ModernSelect from "./ModernSelect.jsx";
 import { SUPPORTED_CURRENCIES } from "../config/currency.js";
 import {
   formatMonthLabel,
   getCurrentMonthKey,
   shiftMonthKey,
 } from "../domain/analytics.js";
+
+const CURRENCY_OPTIONS = SUPPORTED_CURRENCIES.map((item) => ({
+  value: item.code,
+  label: item.label,
+}));
 
 function getInitial(label) {
   const clean = (label || "").trim();
@@ -61,31 +67,31 @@ export default function HeaderBar({
   return (
     <header className="header-wrap">
       <div className="shell-topbar">
-        <div className="shell-topbar-left">
-          <div className={`brand-group ${hasSidebar ? "mobile-only-brand" : ""}`}>
-            <BrandLogo size={36} />
-            <div className="brand-copy">
-              <span className="brand-wordmark">
-                {hasSidebar ? "Expense Tracker" : "Personal Expense Tracker"}
-              </span>
-              {!hasSidebar && (
-                <p className="brand-subtitle">
-                  <span
-                    className={`status-dot ${mode === "firebase" ? "firebase" : "local"}`}
-                    aria-hidden="true"
-                  />
-                  {mode === "firebase"
-                    ? "Firebase Cloud Synced"
-                    : "Saved on This Device"}
-                </p>
-              )}
-            </div>
+        <div
+          className={`brand-group topbar-brand-slot ${hasSidebar ? "mobile-only-brand" : ""}`}
+        >
+          <BrandLogo size={34} />
+          <div className="brand-copy">
+            <span className="brand-wordmark">
+              {hasSidebar ? "Expense Tracker" : "Personal Expense Tracker"}
+            </span>
+            {!hasSidebar && (
+              <p className="brand-subtitle">
+                <span
+                  className={`status-dot ${mode === "firebase" ? "firebase" : "local"}`}
+                  aria-hidden="true"
+                />
+                {mode === "firebase"
+                  ? "Firebase Cloud Synced"
+                  : "Saved on This Device"}
+              </p>
+            )}
           </div>
-
-          <h1 className="shell-page-title">{pageTitle}</h1>
         </div>
 
-        <div className="shell-topbar-right">
+        <h1 className="shell-page-title topbar-title-slot">{pageTitle}</h1>
+
+        <div className="topbar-period-group">
           <div className="month-nav" role="group" aria-label="Month navigation">
             <button
               type="button"
@@ -120,23 +126,19 @@ export default function HeaderBar({
           </button>
 
           {currency && onCurrencyChange && (
-            <label className="currency-select-wrap">
-              <span className="sr-only">Display currency</span>
-              <select
-                aria-label="Display currency"
-                className="currency-select"
-                value={currency}
-                onChange={(e) => onCurrencyChange(e.target.value)}
-              >
-                {SUPPORTED_CURRENCIES.map((item) => (
-                  <option key={item.code} value={item.code}>
-                    {item.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <ModernSelect
+              id="display-currency-select"
+              ariaLabel="Display currency"
+              value={currency}
+              options={CURRENCY_OPTIONS}
+              onChange={onCurrencyChange}
+              variant="pill"
+              align="right"
+            />
           )}
+        </div>
 
+        <div className="topbar-utility-group">
           {onOpenHelp && (
             <button
               type="button"
@@ -167,7 +169,7 @@ export default function HeaderBar({
           {onExportReport && (
             <button
               type="button"
-              className="circle-icon-btn"
+              className="circle-icon-btn topbar-export-btn"
               aria-label="Export CSV report"
               title="Export Report"
               onClick={onExportReport}

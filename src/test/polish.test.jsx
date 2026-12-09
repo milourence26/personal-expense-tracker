@@ -166,14 +166,18 @@ describe("Polish: focus management, charts reduced-motion, and demo reset", () =
     );
 
     await user.click(screen.getByRole("button", { name: /toggle filters/i }));
-    await user.selectOptions(screen.getByLabelText(/filter by type/i), "expense");
+    await user.click(screen.getByRole("combobox", { name: /filter by type/i }));
+    await user.click(screen.getByRole("option", { name: /^expenses$/i }));
     expect(onFiltersChange).toHaveBeenCalledWith({
       type: "expense",
       categoryId: "all",
       query: "",
     });
 
-    await user.selectOptions(screen.getByLabelText(/filter by category/i), "food");
+    await user.click(
+      screen.getByRole("combobox", { name: /filter by category/i }),
+    );
+    await user.click(screen.getByRole("option", { name: /food & dining/i }));
     expect(onFiltersChange).toHaveBeenCalledWith({
       type: "all",
       categoryId: "food",

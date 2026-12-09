@@ -355,7 +355,7 @@ export function CategoryBreakdownCard({
           </div>
 
           <ul
-            className="category-tiles-grid"
+            className="category-tiles-grid custom-scroll"
             aria-label="Expense breakdown by category"
           >
             {categoryBreakdown.map((item) => (

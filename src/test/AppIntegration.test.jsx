@@ -59,7 +59,8 @@ describe("Personal Expense Tracker end-to-end integration", () => {
       screen.getByRole("dialog", { name: /add transaction/i }),
     ).toBeInTheDocument();
     await user.type(screen.getByLabelText(/^amount$/i), "500.00");
-    await user.selectOptions(screen.getByLabelText(/^category$/i), "healthcare");
+    await user.click(screen.getByRole("combobox", { name: /^category$/i }));
+    await user.click(screen.getByRole("option", { name: /^healthcare$/i }));
     const dateInput = screen.getByLabelText(/^date$/i);
     await user.clear(dateInput);
     await user.type(dateInput, "2026-12-06");

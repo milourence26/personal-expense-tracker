@@ -59,8 +59,9 @@ describe("Personal Expense Tracker v2 features", () => {
 
     expect(container.querySelector(".brand-logo-svg")).toBeInTheDocument();
 
-    // Switch currency from PHP to USD and verify real FX conversion + rate chip
-    await user.selectOptions(screen.getByLabelText(/display currency/i), "USD");
+    // Switch currency from PHP to USD via ModernSelect and verify real FX conversion + rate chip
+    await user.click(screen.getByRole("combobox", { name: /display currency/i }));
+    await user.click(screen.getByRole("option", { name: /usd/i }));
     const summarySection = screen.getByLabelText(/monthly financial summary/i);
     expect(within(summarySection).getByText("$980.40")).toBeInTheDocument();
     expect(within(summarySection).getByTestId("fx-rate-badge")).toHaveTextContent(
@@ -78,7 +79,9 @@ describe("Personal Expense Tracker v2 features", () => {
       name: /suggested category: transportation/i,
     });
     await user.click(applyBtn);
-    expect(screen.getByLabelText(/^category$/i)).toHaveValue("transport");
+    expect(
+      screen.getByRole("combobox", { name: /^category$/i }),
+    ).toHaveAttribute("data-value", "transport");
   });
 
   it("supports Budgets & Automation tab, Account modal, optional Load Sample Data, and Clear All Data", async () => {
@@ -124,10 +127,8 @@ describe("Personal Expense Tracker v2 features", () => {
     ).toBeInTheDocument();
 
     // Set a new budget for Healthcare
-    await user.selectOptions(
-      screen.getByLabelText(/expense category/i),
-      "healthcare",
-    );
+    await user.click(screen.getByRole("combobox", { name: /expense category/i }));
+    await user.click(screen.getByRole("option", { name: /^healthcare$/i }));
     await user.type(screen.getByLabelText(/monthly limit/i), "3000");
     await user.click(screen.getByRole("button", { name: /set budget/i }));
     const budgetList = screen.getByRole("list", {
