@@ -21,6 +21,7 @@ export default function ModernSelect({
 }) {
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
+  const [resolvedAlign, setResolvedAlign] = useState(align);
   const rootRef = useRef(null);
   const triggerRef = useRef(null);
   const listRef = useRef(null);
@@ -30,6 +31,20 @@ export default function ModernSelect({
 
   const selectedIndex = options.findIndex((opt) => opt.value === value);
   const selectedOption = selectedIndex >= 0 ? options[selectedIndex] : null;
+
+  const computeSafeAlign = () => {
+    const rect = triggerRef.current?.getBoundingClientRect?.();
+    if (!rect || typeof window === "undefined") return align;
+    const minMenuWidth = Math.max(rect.width, 176);
+    const viewportWidth = window.innerWidth || 1024;
+    if (align === "right" && rect.right - minMenuWidth < 10) {
+      return "left";
+    }
+    if (align === "left" && rect.left + minMenuWidth > viewportWidth - 10) {
+      return "right";
+    }
+    return align;
+  };
 
   useEffect(() => {
     if (!open) return undefined;
@@ -65,6 +80,7 @@ export default function ModernSelect({
   }, [open, activeIndex]);
 
   const openMenu = () => {
+    setResolvedAlign(computeSafeAlign());
     setActiveIndex(selectedIndex >= 0 ? selectedIndex : 0);
     setOpen(true);
   };
@@ -160,7 +176,7 @@ export default function ModernSelect({
           id={listboxId}
           role="listbox"
           aria-label={ariaLabel}
-          className={`modern-select-menu modern-select-align-${align} custom-scroll`}
+          className={`modern-select-menu modern-select-align-${resolvedAlign} custom-scroll`}
         >
           {options.map((opt, index) => {
             const isSelected = opt.value === value;

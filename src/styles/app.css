@@ -2919,21 +2919,43 @@ input[type="date"].field-input {
   .topbar-period-group {
     width: 100%;
     justify-self: stretch;
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
   }
 
   .topbar-period-group .month-nav {
-    flex: 1 1 150px;
+    width: 100%;
+    min-width: 0;
     justify-content: space-between;
+    padding: 2px 3px;
+  }
+
+  .topbar-period-group .month-label {
+    min-width: 68px;
+    font-size: 0.78rem;
+    padding: 0 2px;
+  }
+
+  .topbar-period-group .month-nav .icon-btn {
+    width: 30px;
+    min-height: 30px;
   }
 
   .topbar-period-group .pill-btn {
-    min-height: 40px;
-    padding: 0 13px;
-    font-size: 0.8125rem;
+    min-height: 36px;
+    padding: 0 11px;
+    font-size: 0.78rem;
+    white-space: nowrap;
+  }
+
+  .topbar-period-group .modern-select-trigger-pill {
+    height: 36px;
+    min-height: 36px;
+    padding: 0 9px 0 11px;
+    font-size: 0.78rem;
+    gap: 5px;
   }
 
   .modern-select-option {
