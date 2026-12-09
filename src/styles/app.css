@@ -79,11 +79,6 @@
   margin-left: auto;
 }
 
-.sidebar-nav-btn:hover {
-  background: var(--color-muted);
-  color: var(--color-text);
-}
-
 .sidebar-nav-btn.active {
   background: var(--color-primary);
   color: var(--color-on-primary);
@@ -100,11 +95,6 @@
   margin-top: auto;
   padding-top: 12px;
   border-top: 1px solid var(--color-border);
-}
-
-.sidebar-signout-btn:hover {
-  background: var(--color-expense-soft);
-  color: var(--color-expense);
 }
 
 .app-shell {
@@ -210,11 +200,6 @@ code {
   white-space: nowrap;
 }
 
-.modern-select-trigger-pill:hover {
-  background: var(--color-surface-elevated);
-  border-color: var(--color-border-strong);
-}
-
 .modern-select-trigger-field {
   width: 100%;
   min-height: 44px;
@@ -224,10 +209,6 @@ code {
   background: var(--color-muted);
   font-size: 0.9375rem;
   text-align: left;
-}
-
-.modern-select-trigger-field:hover {
-  background: var(--color-surface-elevated);
 }
 
 .modern-select.is-open .modern-select-trigger {
@@ -316,7 +297,6 @@ code {
   transition: background var(--transition-fast), color var(--transition-fast);
 }
 
-.modern-select-option:hover,
 .modern-select-option.active {
   background: var(--color-surface-elevated);
 }
@@ -497,11 +477,6 @@ code {
     transform var(--transition-fast);
 }
 
-.pill-nav-btn:hover {
-  color: var(--color-text);
-  background: var(--color-muted);
-}
-
 .pill-nav-btn.active {
   background: var(--color-primary);
   color: var(--color-on-primary);
@@ -563,9 +538,16 @@ code {
   transition: background var(--transition-fast), transform var(--transition-fast);
 }
 
-.circle-icon-btn:hover {
-  background: var(--color-surface-elevated);
-  transform: translateY(-1px);
+.circle-icon-btn:active,
+.icon-btn:active,
+.pill-btn:active,
+.account-pill-btn:active,
+.btn-primary:active:not(:disabled),
+.btn-secondary:active:not(:disabled),
+.hero-white-pill:active,
+.hero-glass-btn:active,
+.mobile-tab-btn:active {
+  transform: scale(0.96);
 }
 
 .account-pill-btn {
@@ -581,12 +563,7 @@ code {
   font-size: 0.84375rem;
   font-weight: 600;
   box-shadow: var(--shadow-card);
-  transition: background var(--transition-fast), border-color var(--transition-fast);
-}
-
-.account-pill-btn:hover {
-  background: var(--color-surface-elevated);
-  border-color: var(--color-border-strong);
+  transition: background var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast);
 }
 
 .account-pill-btn.signed-in {
@@ -695,11 +672,6 @@ code {
   padding: 0;
 }
 
-.icon-btn:hover,
-.pill-btn:hover {
-  background: var(--color-surface-elevated);
-}
-
 .pill-btn {
   min-height: 42px;
   padding: 0 16px;
@@ -734,11 +706,6 @@ code {
   transition:
     background var(--transition-fast),
     transform var(--transition-fast);
-}
-
-.cta-pill-btn:hover {
-  background: var(--color-primary-hover);
-  transform: translateY(-1px);
 }
 
 /* Sample Preview Banner */
@@ -1010,11 +977,6 @@ code {
   transition: transform var(--transition-fast), background var(--transition-fast);
 }
 
-.hero-white-pill:hover {
-  background: #f6f4f0;
-  transform: translateY(-1px);
-}
-
 .hero-glass-btn {
   display: inline-flex;
   align-items: center;
@@ -1036,12 +998,6 @@ code {
     transform var(--transition-fast),
     background var(--transition-fast),
     border-color var(--transition-fast);
-}
-
-.hero-glass-btn:hover {
-  background: rgba(255, 255, 255, 0.22);
-  border-color: rgba(255, 255, 255, 0.42);
-  transform: translateY(-1px);
 }
 
 .hero-swap-dot {
@@ -1280,10 +1236,6 @@ code {
   transition: background var(--transition-fast), color var(--transition-fast);
 }
 
-.mini-toggle-btn:hover {
-  color: var(--color-text);
-}
-
 .mini-toggle-btn.active {
   background: var(--color-primary);
   color: var(--color-on-primary);
@@ -1388,11 +1340,6 @@ code {
   transition: transform var(--transition-fast), border-color var(--transition-fast);
 }
 
-.category-tile:hover {
-  transform: translateY(-2px);
-  border-color: var(--color-border-strong);
-}
-
 .category-tile-top {
   display: flex;
   align-items: center;
@@ -1445,10 +1392,6 @@ code {
   transition: background var(--transition-fast), border-color var(--transition-fast);
 }
 
-.btn-secondary:hover:not(:disabled) {
-  background: var(--color-surface-elevated);
-}
-
 .btn-secondary:disabled {
   opacity: 0.55;
   cursor: not-allowed;
@@ -1472,11 +1415,6 @@ code {
   transition:
     background var(--transition-fast),
     transform var(--transition-fast);
-}
-
-.btn-primary:hover:not(:disabled) {
-  background: var(--color-primary-hover);
-  transform: translateY(-1px);
 }
 
 .btn-primary:disabled {
@@ -1524,10 +1462,6 @@ code {
   font-weight: 600;
   font-size: 0.875rem;
   transition: background var(--transition-fast), color var(--transition-fast);
-}
-
-.type-btn:hover {
-  color: var(--color-text);
 }
 
 .type-btn.active-expense {
@@ -1711,10 +1645,6 @@ input[type="date"].field-input {
     color var(--transition-fast);
 }
 
-.filter-icon-btn:hover {
-  background: var(--color-surface-elevated);
-}
-
 .filter-icon-btn.active {
   background: var(--color-primary);
   border-color: var(--color-primary);
@@ -1766,10 +1696,6 @@ input[type="date"].field-input {
   text-decoration: underline;
 }
 
-.filter-reset-link:hover {
-  color: var(--color-text);
-}
-
 .active-filter-chips {
   display: flex;
   flex-wrap: wrap;
@@ -1788,10 +1714,6 @@ input[type="date"].field-input {
   color: var(--color-text);
   font-size: 0.75rem;
   font-weight: 600;
-}
-
-.filter-chip:hover {
-  background: var(--color-surface-elevated);
 }
 
 /* Transaction Modal */
@@ -1837,11 +1759,6 @@ input[type="date"].field-input {
   border: 1px solid var(--color-border);
   background: var(--color-highlight);
   transition: border-color var(--transition-fast), background var(--transition-fast);
-}
-
-.tx-row:hover {
-  border-color: var(--color-border-strong);
-  background: var(--color-muted);
 }
 
 .tx-main {
@@ -2302,11 +2219,6 @@ input[type="date"].field-input {
     transform var(--transition-fast);
 }
 
-.btn-google:hover:not(:disabled) {
-  background: var(--color-muted);
-  transform: translateY(-1px);
-}
-
 .btn-google:disabled {
   opacity: 0.6;
   cursor: not-allowed;
@@ -2367,11 +2279,6 @@ input[type="date"].field-input {
   align-items: center;
   justify-content: center;
   transition: background var(--transition-fast), color var(--transition-fast);
-}
-
-.input-action-btn:hover {
-  background: var(--color-surface-elevated);
-  color: var(--color-text);
 }
 
 .auth-submit-btn {
@@ -2581,12 +2488,6 @@ input[type="date"].field-input {
     transform var(--transition-fast);
 }
 
-.quickstart-step-btn:hover {
-  background: var(--color-muted);
-  border-color: var(--color-border-strong);
-  transform: translateY(-1px);
-}
-
 .quickstart-step-icon {
   width: 36px;
   height: 36px;
@@ -2642,10 +2543,6 @@ input[type="date"].field-input {
   font-size: 0.78125rem;
   font-weight: 600;
   transition: background var(--transition-fast);
-}
-
-.quickstart-sample-link:hover {
-  background: var(--color-surface-elevated);
 }
 
 .help-modal-card {
@@ -2790,7 +2687,7 @@ input[type="date"].field-input {
   position: fixed;
   right: 22px;
   bottom: 24px;
-  z-index: 44;
+  z-index: 46;
   width: 44px;
   height: 44px;
   border-radius: 50%;
@@ -2811,11 +2708,106 @@ input[type="date"].field-input {
     color var(--transition-fast);
 }
 
-.back-to-top-btn:hover {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: var(--color-on-primary);
-  transform: translateY(-2px);
+.back-to-top-btn:active {
+  transform: scale(0.94);
+}
+
+/* =========================================
+   Pointer-Only Hover States (Prevents iOS Safari Sticky Hover Double-Tap)
+   ========================================= */
+@media (hover: hover) and (pointer: fine) {
+  .sidebar-nav-btn:not(.active):hover {
+    background: var(--color-muted);
+    color: var(--color-text);
+  }
+
+  .sidebar-signout-btn:hover {
+    background: var(--color-expense-soft);
+    color: var(--color-expense);
+  }
+
+  .modern-select-trigger-pill:hover,
+  .account-pill-btn:hover {
+    background: var(--color-surface-elevated);
+    border-color: var(--color-border-strong);
+  }
+
+  .modern-select-trigger-field:hover,
+  .modern-select-option:not(.selected):hover,
+  .icon-btn:hover,
+  .pill-btn:not(.active):hover,
+  .btn-secondary:hover:not(:disabled),
+  .filter-icon-btn:not(.active):hover,
+  .filter-chip:hover,
+  .quickstart-sample-link:hover {
+    background: var(--color-surface-elevated);
+  }
+
+  .pill-nav-btn:not(.active):hover {
+    color: var(--color-text);
+    background: var(--color-muted);
+  }
+
+  .circle-icon-btn:hover {
+    background: var(--color-surface-elevated);
+    transform: translateY(-1px);
+  }
+
+  .cta-pill-btn:hover,
+  .btn-primary:hover:not(:disabled) {
+    background: var(--color-primary-hover);
+    transform: translateY(-1px);
+  }
+
+  .hero-white-pill:hover {
+    background: #f6f4f0;
+    transform: translateY(-1px);
+  }
+
+  .hero-glass-btn:hover {
+    background: rgba(255, 255, 255, 0.22);
+    border-color: rgba(255, 255, 255, 0.42);
+    transform: translateY(-1px);
+  }
+
+  .mini-toggle-btn:not(.active):hover,
+  .type-btn:not(.active-expense):not(.active-income):not(.active-primary):hover,
+  .filter-reset-link:hover {
+    color: var(--color-text);
+  }
+
+  .category-tile:hover {
+    transform: translateY(-2px);
+    border-color: var(--color-border-strong);
+  }
+
+  .tx-row:hover {
+    border-color: var(--color-border-strong);
+    background: var(--color-muted);
+  }
+
+  .btn-google:hover:not(:disabled) {
+    background: var(--color-muted);
+    transform: translateY(-1px);
+  }
+
+  .input-action-btn:hover {
+    background: var(--color-surface-elevated);
+    color: var(--color-text);
+  }
+
+  .quickstart-step-btn:hover {
+    background: var(--color-muted);
+    border-color: var(--color-border-strong);
+    transform: translateY(-1px);
+  }
+
+  .back-to-top-btn:hover {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: var(--color-on-primary);
+    transform: translateY(-2px);
+  }
 }
 
 /* =========================================

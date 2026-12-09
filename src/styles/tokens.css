@@ -134,10 +134,17 @@ select,
 textarea {
   font: inherit;
   color: inherit;
+  touch-action: manipulation;
 }
 
-button {
+button,
+a,
+[role="button"],
+[role="combobox"],
+[role="option"] {
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 :focus-visible {
