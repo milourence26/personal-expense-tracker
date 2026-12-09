@@ -154,7 +154,7 @@ code {
   min-width: 0;
 }
 
-.mobile-only-brand {
+.brand-group.mobile-only-brand {
   display: none;
 }
 
@@ -635,11 +635,12 @@ code {
   margin: 6px 0 0;
   font-family: var(--font-display);
   font-variant-numeric: tabular-nums;
-  font-size: clamp(1.85rem, 3vw, 2.45rem);
+  font-size: clamp(1.6rem, 2.25vw, 2.1rem);
   font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1.1;
   color: #ffffff;
+  white-space: nowrap;
 }
 
 .hero-top-pills {
@@ -652,13 +653,15 @@ code {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  min-height: 34px;
-  padding: 0 13px;
+  flex-shrink: 0;
+  white-space: nowrap;
+  min-height: 32px;
+  padding: 0 12px;
   border-radius: var(--radius-pill);
   background: var(--hero-glass);
   border: 1px solid var(--hero-glass-border);
   backdrop-filter: blur(8px);
-  font-size: 0.8125rem;
+  font-size: 0.78rem;
   color: rgba(255, 255, 255, 0.88);
 }
 
@@ -920,7 +923,7 @@ code {
    ========================================= */
 .dashboard-asymmetric-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.42fr) minmax(330px, 1fr);
+  grid-template-columns: minmax(0, 1.32fr) minmax(360px, 1fr);
   gap: 20px;
   align-items: start;
 }
@@ -932,6 +935,42 @@ code {
   gap: 20px;
   min-width: 0;
   max-width: 100%;
+}
+
+/* Compact, crisp SpendIQ-style right-rail transaction rows */
+.dashboard-rail-col .tx-row {
+  padding: 12px 13px;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.dashboard-rail-col .tx-cat-icon {
+  width: 36px;
+  height: 36px;
+}
+
+.dashboard-rail-col .tx-desc {
+  font-size: 0.875rem;
+  line-height: 1.3;
+}
+
+.dashboard-rail-col .tx-meta {
+  font-size: 0.75rem;
+}
+
+.dashboard-rail-col .tx-right {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.dashboard-rail-col .tx-amount {
+  font-size: 0.875rem;
+}
+
+.dashboard-rail-col .tx-actions .icon-btn {
+  width: 28px;
+  min-height: 28px;
 }
 
 .cashflow-panel-card {
@@ -2508,7 +2547,7 @@ input[type="date"].field-input {
     display: none;
   }
 
-  .mobile-only-brand {
+  .brand-group.mobile-only-brand {
     display: flex;
   }
 
@@ -2642,12 +2681,16 @@ input[type="date"].field-input {
     padding: 0 12px;
   }
 
-  .tx-row {
+  .tx-row,
+  .dashboard-rail-col .tx-row {
     flex-direction: column;
     align-items: stretch;
   }
 
-  .tx-right {
+  .tx-right,
+  .dashboard-rail-col .tx-right {
+    flex-direction: row;
+    align-items: center;
     justify-content: space-between;
   }
 }
