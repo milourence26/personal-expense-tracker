@@ -32,26 +32,30 @@ ChartJS.register(
 export function CashFlowHeroCard({
   monthlySeries = [],
   dailySeries = [],
+  theme,
   periodLabel,
   currency,
   summary,
   deltas,
 }) {
   const [chartView, setChartView] = useState("cashflow");
+  const isDark = theme === "dark";
   const prefersReducedMotion =
     typeof window !== "undefined" &&
     typeof window.matchMedia === "function" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  const textColor = "rgba(255, 255, 255, 0.82)";
-  const gridColor = "rgba(255, 255, 255, 0.12)";
-  const incomeBarColor = "rgba(255, 255, 255, 0.9)";
-  const expenseBarColor = "rgba(242, 200, 139, 0.72)";
+  const textColor = isDark ? "#A8A29E" : "#6B655E";
+  const gridColor = isDark
+    ? "rgba(247, 245, 240, 0.07)"
+    : "rgba(22, 21, 20, 0.06)";
+  const incomeBarColor = isDark ? "#34D399" : "#145A46";
+  const expenseBarColor = isDark ? "#E6B87D" : "#C98A4B";
 
   const cashFlowRangeLabel =
     monthlySeries.length >= 2
-      ? `${monthlySeries[0].label} – ${monthlySeries[monthlySeries.length - 1].label} · Income vs. expenses`
-      : "6-month income vs. expenses";
+      ? `${monthlySeries[0].label} – ${monthlySeries[monthlySeries.length - 1].label}`
+      : "6-month cash flow";
 
   const canShowDaily = dailySeries.length > 0;
   const activeView = chartView === "daily" && canShowDaily ? "daily" : "cashflow";
@@ -67,7 +71,7 @@ export function CashFlowHeroCard({
           ),
           backgroundColor: incomeBarColor,
           borderRadius: 8,
-          maxBarThickness: 22,
+          maxBarThickness: 24,
         },
         {
           label: "Expenses",
@@ -76,11 +80,11 @@ export function CashFlowHeroCard({
           ),
           backgroundColor: expenseBarColor,
           borderRadius: 8,
-          maxBarThickness: 22,
+          maxBarThickness: 24,
         },
       ],
     }),
-    [monthlySeries, currency],
+    [monthlySeries, currency, incomeBarColor, expenseBarColor],
   );
 
   const barOptions = useMemo(
@@ -95,9 +99,9 @@ export function CashFlowHeroCard({
           labels: { color: textColor, usePointStyle: true, boxWidth: 8 },
         },
         tooltip: {
-          backgroundColor: "#ffffff",
-          titleColor: "#161514",
-          bodyColor: "#161514",
+          backgroundColor: isDark ? "#252320" : "#161514",
+          titleColor: "#FFFFFF",
+          bodyColor: "#F7F5F0",
           padding: 12,
           cornerRadius: 12,
           callbacks: {
@@ -127,7 +131,7 @@ export function CashFlowHeroCard({
         },
       },
     }),
-    [prefersReducedMotion, currency],
+    [prefersReducedMotion, currency, textColor, gridColor, isDark],
   );
 
   const dailyData = useMemo(
@@ -139,16 +143,18 @@ export function CashFlowHeroCard({
           data: dailySeries.map(
             (d) => convertFromBaseCents(d.expenseCents, currency) / 100,
           ),
-          borderColor: "#F2C88B",
-          backgroundColor: "rgba(242, 200, 139, 0.22)",
+          borderColor: expenseBarColor,
+          backgroundColor: isDark
+            ? "rgba(230, 184, 125, 0.18)"
+            : "rgba(201, 138, 75, 0.16)",
           fill: true,
           tension: 0.35,
           pointRadius: 3,
-          pointBackgroundColor: "#FFFFFF",
+          pointBackgroundColor: expenseBarColor,
         },
       ],
     }),
-    [dailySeries, currency],
+    [dailySeries, currency, expenseBarColor, isDark],
   );
 
   const hasCashFlowData = monthlySeries.some(
@@ -164,24 +170,24 @@ export function CashFlowHeroCard({
 
   return (
     <article
-      className="hero-gradient-card cashflow-hero-card"
+      className="panel-card cashflow-panel-card"
       aria-labelledby="cashflow-chart-heading"
     >
-      <div className="hero-card-top">
+      <div className="panel-header">
         <div>
-          <h2 className="hero-card-eyebrow" id="cashflow-chart-heading">
+          <h2 className="panel-title" id="cashflow-chart-heading">
             {activeView === "daily" ? "Daily Spending" : "Monthly Cash Flow"}
           </h2>
-          <p className="hero-big-figure">
-            {formatCurrency(headlineAmount, { currencyCode: currency })}
+          <p className="panel-subtitle">
+            {activeView === "daily" ? periodLabel : cashFlowRangeLabel}
           </p>
         </div>
 
         {canShowDaily && (
-          <div className="hero-mini-toggle" role="group" aria-label="Chart view">
+          <div className="mini-toggle" role="group" aria-label="Chart view">
             <button
               type="button"
-              className={`hero-toggle-btn ${activeView === "cashflow" ? "active" : ""}`}
+              className={`mini-toggle-btn ${activeView === "cashflow" ? "active" : ""}`}
               aria-pressed={activeView === "cashflow"}
               onClick={() => setChartView("cashflow")}
             >
@@ -189,7 +195,7 @@ export function CashFlowHeroCard({
             </button>
             <button
               type="button"
-              className={`hero-toggle-btn ${activeView === "daily" ? "active" : ""}`}
+              className={`mini-toggle-btn ${activeView === "daily" ? "active" : ""}`}
               aria-pressed={activeView === "daily"}
               onClick={() => setChartView("daily")}
             >
@@ -199,29 +205,27 @@ export function CashFlowHeroCard({
         )}
       </div>
 
-      <div className="hero-meta-strip">
-        <span className="hero-glass-chip">
-          {activeView === "daily"
-            ? `${periodLabel} · Daily expense trend`
-            : cashFlowRangeLabel}
-        </span>
+      <div className="cashflow-kpi-row">
+        <p className="cashflow-headline-figure">
+          {formatCurrency(headlineAmount, { currencyCode: currency })}
+        </p>
         {deltas?.expenseDeltaPct !== null &&
           deltas?.expenseDeltaPct !== undefined &&
           deltas?.previousLabel && (
-            <span className="hero-delta-chip">
+            <span className="status-pill ok">
               {deltas.expenseDeltaPct > 0 ? "↗" : deltas.expenseDeltaPct < 0 ? "↘" : "→"}{" "}
-              {Math.abs(deltas.expenseDeltaPct)}% spend vs {deltas.previousLabel}
+              {Math.abs(deltas.expenseDeltaPct)}% vs {deltas.previousLabel}
             </span>
           )}
       </div>
 
       {activeView === "daily" ? (
         !hasDailyData ? (
-          <div className="hero-empty-state">
+          <div className="empty-state">
             <strong>No daily expenses in {periodLabel}</strong>
           </div>
         ) : (
-          <div className="chart-canvas-wrap hero-chart-wrap">
+          <div className="chart-canvas-wrap">
             <Line
               data={dailyData}
               options={barOptions}
@@ -230,12 +234,12 @@ export function CashFlowHeroCard({
           </div>
         )
       ) : !hasCashFlowData ? (
-        <div className="hero-empty-state">
+        <div className="empty-state">
           <strong>No cash flow data in this 6-month window</strong>
         </div>
       ) : (
         <>
-          <div className="chart-canvas-wrap hero-chart-wrap">
+          <div className="chart-canvas-wrap">
             <Bar
               data={barData}
               options={barOptions}
@@ -369,9 +373,7 @@ export function CategoryBreakdownCard({
                     currencyCode: currency,
                   })}
                 </p>
-                <span className="category-tile-pct">
-                  {item.percentage}% of expenses
-                </span>
+                <span className="category-tile-pct">{item.percentage}%</span>
               </li>
             ))}
           </ul>

@@ -1,10 +1,119 @@
-.app-shell {
-  max-width: 1240px;
+/* =========================================
+   App Shell: Persistent Left Sidebar + Content Area
+   ========================================= */
+.dashboard-frame {
+  display: grid;
+  grid-template-columns: 244px minmax(0, 1fr);
+  min-height: 100vh;
+  max-width: 1440px;
   margin: 0 auto;
-  padding: 20px var(--space-5) var(--space-8);
+}
+
+.app-sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  padding: 20px 14px;
+  background: var(--color-surface);
+  border-right: 1px solid var(--color-border);
   display: flex;
   flex-direction: column;
   gap: 22px;
+  overflow-y: auto;
+}
+
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 4px 6px;
+}
+
+.sidebar-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sidebar-section-label {
+  padding: 0 10px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.sidebar-nav-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-family: var(--font-display);
+  font-size: 0.84375rem;
+  font-weight: 600;
+  text-align: left;
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.sidebar-nav-btn svg {
+  flex-shrink: 0;
+}
+
+.sidebar-nav-btn .tab-badge {
+  margin-left: auto;
+}
+
+.sidebar-nav-btn:hover {
+  background: var(--color-muted);
+  color: var(--color-text);
+}
+
+.sidebar-nav-btn.active {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  box-shadow: 0 8px 18px -10px rgba(20, 90, 70, 0.55);
+}
+
+.sidebar-nav-btn.sidebar-preview-active {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+  border-color: rgba(180, 83, 9, 0.25);
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+}
+
+.sidebar-signout-btn:hover {
+  background: var(--color-expense-soft);
+  color: var(--color-expense);
+}
+
+.app-shell {
+  width: 100%;
+  min-width: 0;
+  padding: 20px 26px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
   overflow-x: clip;
 }
 
@@ -13,7 +122,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 20px;
 }
 
 code {
@@ -22,12 +131,48 @@ code {
 }
 
 /* =========================================
-   Header: Minimal Floating Topbar + Editorial Welcome
+   Header: Compact Shell Topbar
    ========================================= */
 .header-wrap {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 12px;
+}
+
+.shell-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.shell-topbar-left {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.mobile-only-brand {
+  display: none;
+}
+
+.shell-page-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 2.2vw, 1.75rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  color: var(--color-text);
+}
+
+.shell-topbar-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 
 .topbar-row {
@@ -477,8 +622,11 @@ code {
 
 .hero-card-eyebrow {
   margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   font-family: var(--font-sans);
-  font-size: 0.9375rem;
+  font-size: 0.9rem;
   font-weight: 500;
   color: var(--hero-card-muted);
 }
@@ -595,7 +743,15 @@ code {
   color: rgba(255, 255, 255, 0.74);
 }
 
-/* Hero Action Pills (Deposit / Withdraw reference look) */
+/* Hero Action Pair (Log Income white pill + Log Expense frosted glass pill) */
+.hero-action-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 10px;
+  margin-top: 2px;
+}
+
 .hero-action-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -610,20 +766,50 @@ code {
   justify-content: center;
   gap: 7px;
   min-height: 44px;
-  padding: 0 16px;
+  padding: 0 14px;
   border: none;
   border-radius: var(--radius-pill);
   background: #ffffff;
   color: #161514;
   font-family: var(--font-display);
-  font-size: 0.875rem;
+  font-size: 0.84375rem;
   font-weight: 700;
+  white-space: nowrap;
   box-shadow: 0 10px 20px -10px rgba(0, 0, 0, 0.35);
   transition: transform var(--transition-fast), background var(--transition-fast);
 }
 
 .hero-white-pill:hover {
   background: #f6f4f0;
+  transform: translateY(-1px);
+}
+
+.hero-glass-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 0.84375rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    transform var(--transition-fast),
+    background var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.hero-glass-btn:hover {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.42);
   transform: translateY(-1px);
 }
 
@@ -730,7 +916,88 @@ code {
 }
 
 /* =========================================
-   Bottom Bento Workspace (Recent Tx + Category Tiles)
+   Asymmetric 2-Column Dashboard Grid (SpendIQ Layout)
+   ========================================= */
+.dashboard-asymmetric-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.42fr) minmax(330px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.dashboard-primary-col,
+.dashboard-rail-col {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.cashflow-panel-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.cashflow-kpi-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: -4px 0 16px;
+}
+
+.cashflow-headline-figure {
+  margin: 0;
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(1.65rem, 2.5vw, 2.15rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  color: var(--color-text);
+}
+
+.mini-toggle {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  gap: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--color-muted);
+  border: 1px solid var(--color-border);
+}
+
+.mini-toggle-btn {
+  min-height: 30px;
+  padding: 0 12px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-family: var(--font-display);
+  font-size: 0.78125rem;
+  font-weight: 600;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.mini-toggle-btn:hover {
+  color: var(--color-text);
+}
+
+.mini-toggle-btn.active {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.chart-canvas-wrap {
+  position: relative;
+  height: 245px;
+  width: 100%;
+}
+
+/* =========================================
+   Bottom Bento Workspace (Legacy & Multi-Tab Grids)
    ========================================= */
 .workspace-bento-grid {
   display: grid;
@@ -746,6 +1013,7 @@ code {
   align-items: start;
 }
 
+.dashboard-asymmetric-grid > *,
 .hero-bento-grid > *,
 .workspace-bento-grid > *,
 .two-col-grid > *,
@@ -933,6 +1201,8 @@ code {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+  min-width: 0;
+  max-width: 100%;
 }
 
 .type-toggle {
@@ -980,12 +1250,20 @@ code {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-3);
+  min-width: 0;
+}
+
+.form-row-2 > * {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .field-group {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .field-label {
@@ -998,6 +1276,8 @@ code {
 .field-select,
 .field-textarea {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   min-height: 44px;
   padding: 9px 14px;
   border-radius: var(--radius-sm);
@@ -1005,10 +1285,23 @@ code {
   background: var(--color-muted);
   color: var(--color-text);
   font-size: 0.9375rem;
+  box-sizing: border-box;
   transition:
     border-color var(--transition-fast),
     box-shadow var(--transition-fast),
     background var(--transition-fast);
+}
+
+/* Prevent iOS Safari / Brave iOS intrinsic date-picker width overflow inside modals */
+input[type="date"].field-input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  -webkit-appearance: none;
+  appearance: none;
+  text-align: left;
+  line-height: 1.35;
 }
 
 .field-input:focus,
@@ -1207,6 +1500,12 @@ code {
   max-width: 500px;
   max-height: min(90vh, 760px);
   overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.tx-form-embedded {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .tx-modal-close {
@@ -2144,63 +2443,86 @@ code {
 }
 
 /* =========================================
-   Responsive Breakpoints (Mobile Native App Layout)
+   Mobile Bottom Tab Bar (Hidden on Desktop)
    ========================================= */
-@media (max-width: 1000px) {
-  .hero-bento-grid,
-  .workspace-bento-grid,
-  .two-col-grid,
-  .quickstart-steps-grid {
+.mobile-bottom-nav {
+  display: none;
+}
+
+.mobile-tab-btn {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 100%;
+  min-height: 52px;
+  padding: 7px 6px;
+  border: none;
+  border-radius: 16px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.mobile-tab-btn.active {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.mobile-tab-btn .tab-badge {
+  position: absolute;
+  top: 4px;
+  right: 12px;
+  min-width: 17px;
+  height: 17px;
+  font-size: 0.65rem;
+  padding: 0 4px;
+}
+
+/* =========================================
+   Responsive Breakpoints (Sidebar -> Native Bottom Nav)
+   ========================================= */
+@media (max-width: 1120px) {
+  .dashboard-asymmetric-grid {
     grid-template-columns: 1fr;
   }
 
-  .floating-pill-nav {
-    order: 3;
-    width: 100%;
-    justify-content: center;
+  .dashboard-rail-col {
+    order: -1;
   }
 }
 
-@media (max-width: 680px) {
+@media (max-width: 960px) {
+  .dashboard-frame {
+    grid-template-columns: 1fr;
+  }
+
+  .app-sidebar {
+    display: none;
+  }
+
+  .mobile-only-brand {
+    display: flex;
+  }
+
   .app-shell {
-    padding: 14px 14px calc(98px + env(safe-area-inset-bottom));
+    padding: 16px 16px calc(98px + env(safe-area-inset-bottom));
     gap: 16px;
   }
 
-  .app-main {
-    gap: 16px;
-  }
-
-  .header-wrap {
-    gap: 14px;
-  }
-
-  /* Compact Native Top Bar */
-  .topbar-row {
-    gap: 10px;
-  }
-
-  .topbar-utilities {
-    width: 100%;
-    display: grid;
-    grid-template-columns: auto auto auto minmax(0, 1fr);
-    gap: 8px;
-    align-items: center;
-  }
-
-  .account-pill-btn {
-    width: 100%;
-    justify-content: center;
-  }
-
-  /* Modern Native Fixed Bottom Tab Bar on Mobile */
-  .floating-pill-nav {
+  .mobile-bottom-nav {
     position: fixed;
     left: 12px;
     right: 12px;
     bottom: max(10px, env(safe-area-inset-bottom));
     z-index: 45;
-    width: auto;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 4px;
@@ -2213,54 +2535,51 @@ code {
     box-shadow: 0 14px 34px -10px rgba(22, 21, 20, 0.28);
   }
 
-  .pill-nav-btn {
-    position: relative;
-    width: 100%;
-    min-height: 52px;
-    padding: 7px 6px;
-    border-radius: 16px;
+  .hero-bento-grid,
+  .workspace-bento-grid,
+  .two-col-grid,
+  .quickstart-steps-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 680px) {
+  .app-shell {
+    padding: 14px 14px calc(98px + env(safe-area-inset-bottom));
+    gap: 15px;
+  }
+
+  .app-main {
+    gap: 16px;
+  }
+
+  .header-wrap {
+    gap: 10px;
+  }
+
+  .shell-topbar {
     flex-direction: column;
-    justify-content: center;
-    gap: 3px;
-    font-size: 0.7rem;
-    line-height: 1.15;
-    text-align: center;
-  }
-
-  .pill-nav-btn .tab-badge {
-    position: absolute;
-    top: 4px;
-    right: 8px;
-    min-width: 17px;
-    height: 17px;
-    font-size: 0.65rem;
-    padding: 0 4px;
-  }
-
-  /* Organized Welcome & Controls Strip */
-  .welcome-hero-row {
+    align-items: stretch;
     gap: 12px;
   }
 
-  .welcome-heading {
-    font-size: 1.625rem;
+  .shell-page-title {
+    font-size: 1.5rem;
   }
 
-  .welcome-actions {
+  .shell-topbar-right {
     width: 100%;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    justify-content: flex-start;
     gap: 8px;
   }
 
-  .welcome-actions .month-nav {
-    width: 100%;
+  .shell-topbar-right .month-nav {
+    flex: 1 1 165px;
     justify-content: space-between;
   }
 
-  .welcome-actions .cta-pill-btn {
-    grid-column: 1 / -1;
-    width: 100%;
+  .account-pill-btn {
+    margin-left: auto;
   }
 
   /* Consistent Edge-to-Edge Cards on Mobile */
@@ -2340,7 +2659,8 @@ code {
     grid-template-columns: 1fr;
   }
 
-  .hero-action-row {
+  .hero-action-row,
+  .hero-action-pair {
     grid-template-columns: 1fr;
   }
 
@@ -2349,6 +2669,6 @@ code {
   }
 
   .modal-card {
-    padding: 22px 18px 16px;
+    padding: 20px 16px 16px;
   }
 }

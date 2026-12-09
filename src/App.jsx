@@ -1,5 +1,16 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
-import { CheckCircle2, Cloud, Eye, RotateCcw, Sparkles, X } from "lucide-react";
+import {
+  ArrowLeftRight,
+  CheckCircle2,
+  Cloud,
+  Eye,
+  LayoutDashboard,
+  PiggyBank,
+  RotateCcw,
+  Sparkles,
+  X,
+} from "lucide-react";
+import SidebarNav from "./components/SidebarNav.jsx";
 import HeaderBar from "./components/HeaderBar.jsx";
 import SummaryCards from "./components/SummaryCards.jsx";
 import {
@@ -155,7 +166,7 @@ export default function App({ repo, initialMonthKey } = {}) {
   });
   const [editingTransaction, setEditingTransaction] = useState(null);
 
-  // Automatic due-date recurring posting engine (real data only — never mutates real DB during sample preview).
+  // Automatic due-date recurring posting engine (real data only).
   useEffect(() => {
     if (samplePreviewActive || !autoPostEnabled || loading || realRules.length === 0) {
       return undefined;
@@ -276,7 +287,6 @@ export default function App({ repo, initialMonthKey } = {}) {
     return today;
   }, [monthKey]);
 
-  // Unified CRUD handlers that route to sandboxed preview state when Sample Preview Mode is active.
   const addActiveTransaction = async (payload) => {
     if (samplePreviewActive) {
       const now = Date.now();
@@ -482,258 +492,312 @@ export default function App({ repo, initialMonthKey } = {}) {
   };
 
   return (
-    <div className="app-shell">
-      <HeaderBar
-        monthKey={monthKey}
-        onSelectMonth={setMonthKey}
+    <div className="dashboard-frame">
+      <SidebarNav
         mode={mode}
-        theme={theme}
-        onToggleTheme={toggleTheme}
-        currency={currency}
-        onCurrencyChange={setCurrency}
-        accountLabel={auth.displayLabel}
-        accountPhotoUrl={auth.user?.photoURL ?? ""}
-        isSignedIn={isSignedInAccount}
-        onOpenAuth={() => setAuthModalOpen(true)}
         activeTab={activeTab}
         onTabChange={setActiveTab}
         alertCount={alertCount}
-        onExportReport={handleExportVisible}
+        samplePreviewActive={samplePreviewActive}
+        onEnterSamplePreview={handleEnterSamplePreview}
+        onExitSamplePreview={handleExitSamplePreview}
         onOpenHelp={() => setHelpModalOpen(true)}
+        accountLabel={auth.displayLabel}
+        isSignedIn={isSignedInAccount}
+        onOpenAuth={() => setAuthModalOpen(true)}
+        onLogout={auth.isFirebase ? auth.logout : undefined}
       />
 
-      {samplePreviewActive && (
-        <div
-          className="sample-preview-banner"
-          role="region"
-          aria-label="Sample preview mode"
-        >
-          <div className="sample-preview-copy">
-            <span className="sample-preview-icon" aria-hidden="true">
-              <Eye size={16} />
-            </span>
-            <span>
-              <strong>Sample Preview Mode</strong> — your real data is untouched.
-            </span>
-          </div>
-          <button
-            type="button"
-            className="btn-primary btn-compact"
-            onClick={handleExitSamplePreview}
-          >
-            <RotateCcw size={14} aria-hidden="true" />
-            <span>Back to Real Data</span>
-          </button>
-        </div>
-      )}
+      <div className="app-shell">
+        <HeaderBar
+          hasSidebar
+          monthKey={monthKey}
+          onSelectMonth={setMonthKey}
+          mode={mode}
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          currency={currency}
+          onCurrencyChange={setCurrency}
+          accountLabel={auth.displayLabel}
+          accountPhotoUrl={auth.user?.photoURL ?? ""}
+          isSignedIn={isSignedInAccount}
+          onOpenAuth={() => setAuthModalOpen(true)}
+          activeTab={activeTab}
+          onExportReport={handleExportVisible}
+          onOpenHelp={() => setHelpModalOpen(true)}
+        />
 
-      {showCloudSignInNudge && !samplePreviewActive && (
-        <div
-          className="sync-nudge-banner"
-          role="region"
-          aria-label="Cloud sign-in prompt"
-        >
-          <div className="sync-nudge-copy">
-            <span className="sync-nudge-icon" aria-hidden="true">
-              <Cloud size={16} />
-            </span>
-            <span>
-              <strong>Cloud Sync:</strong> Sign in to sync across devices.
-            </span>
-          </div>
-          <div className="sync-nudge-actions">
+        {samplePreviewActive && (
+          <div
+            className="sample-preview-banner"
+            role="region"
+            aria-label="Sample preview mode"
+          >
+            <div className="sample-preview-copy">
+              <span className="sample-preview-icon" aria-hidden="true">
+                <Eye size={16} />
+              </span>
+              <span>
+                <strong>Sample Preview Mode</strong> — your real data is untouched.
+              </span>
+            </div>
             <button
               type="button"
               className="btn-primary btn-compact"
-              onClick={() => setAuthModalOpen(true)}
+              onClick={handleExitSamplePreview}
             >
-              Sign In
+              <RotateCcw size={14} aria-hidden="true" />
+              <span>Back to Real Data</span>
             </button>
+          </div>
+        )}
+
+        {showCloudSignInNudge && !samplePreviewActive && (
+          <div
+            className="sync-nudge-banner"
+            role="region"
+            aria-label="Cloud sign-in prompt"
+          >
+            <div className="sync-nudge-copy">
+              <span className="sync-nudge-icon" aria-hidden="true">
+                <Cloud size={16} />
+              </span>
+              <span>
+                <strong>Cloud Sync:</strong> Sign in to sync across devices.
+              </span>
+            </div>
+            <div className="sync-nudge-actions">
+              <button
+                type="button"
+                className="btn-primary btn-compact"
+                onClick={() => setAuthModalOpen(true)}
+              >
+                Sign In
+              </button>
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label="Dismiss sign-in prompt"
+                onClick={() => setSyncNudgeDismissed(true)}
+              >
+                <X size={16} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {auth.migrationNotice && (
+          <div className="automation-banner" role="status">
+            <div className="automation-banner-copy">
+              <CheckCircle2 size={16} aria-hidden="true" />
+              <span>{auth.migrationNotice}</span>
+            </div>
             <button
               type="button"
               className="icon-btn"
-              aria-label="Dismiss sign-in prompt"
-              onClick={() => setSyncNudgeDismissed(true)}
+              aria-label="Dismiss migration notice"
+              onClick={auth.clearMigrationNotice}
             >
               <X size={16} aria-hidden="true" />
             </button>
           </div>
-        </div>
-      )}
+        )}
 
-      {auth.migrationNotice && (
-        <div className="automation-banner" role="status">
-          <div className="automation-banner-copy">
-            <CheckCircle2 size={16} aria-hidden="true" />
-            <span>{auth.migrationNotice}</span>
-          </div>
-          <button
-            type="button"
-            className="icon-btn"
-            aria-label="Dismiss migration notice"
-            onClick={auth.clearMigrationNotice}
-          >
-            <X size={16} aria-hidden="true" />
-          </button>
-        </div>
-      )}
-
-      {autoPostNotice && (
-        <div className="automation-banner" role="status">
-          <div className="automation-banner-copy">
-            <Sparkles size={16} aria-hidden="true" />
-            <span>{autoPostNotice}</span>
-          </div>
-          <button
-            type="button"
-            className="icon-btn"
-            aria-label="Dismiss auto-post notice"
-            onClick={() => setAutoPostNotice("")}
-          >
-            <X size={16} aria-hidden="true" />
-          </button>
-        </div>
-      )}
-
-      {error && (
-        <div className="app-error-banner" role="alert">
-          {error}
-        </div>
-      )}
-
-      <main className="app-main">
-        {activeTab === "overview" && (
-          <>
-            {showQuickStart && (
-              <QuickStartCard
-                isSignedIn={isSignedInAccount}
-                onLogFirstEntry={() => handleQuickAction("expense")}
-                onOpenBudgets={() => setActiveTab("automation")}
-                onOpenSync={() => setAuthModalOpen(true)}
-                onOpenHelp={() => setHelpModalOpen(true)}
-                onLoadSample={handleEnterSamplePreview}
-                onDismiss={handleDismissQuickStart}
-              />
-            )}
-
-            {dueRecurring.length > 0 && (
-              <div className="automation-banner" role="status">
-                <div className="automation-banner-copy">
-                  <Sparkles size={16} aria-hidden="true" />
-                  <span>
-                    <strong>
-                      {dueRecurring.length} recurring{" "}
-                      {dueRecurring.length === 1 ? "entry" : "entries"} due
-                    </strong>{" "}
-                    for {formatMonthLabel(monthKey ?? getCurrentMonthKey())}.
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  className="btn-primary btn-compact"
-                  onClick={() => handlePostRecurring(dueRecurring)}
-                >
-                  Post Due Now
-                </button>
-              </div>
-            )}
-
-            <section
-              className="hero-bento-grid"
-              aria-label="Financial overview and balance"
+        {autoPostNotice && (
+          <div className="automation-banner" role="status">
+            <div className="automation-banner-copy">
+              <Sparkles size={16} aria-hidden="true" />
+              <span>{autoPostNotice}</span>
+            </div>
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label="Dismiss auto-post notice"
+              onClick={() => setAutoPostNotice("")}
             >
-              <CashFlowHeroCard
-                monthlySeries={monthlySeries}
-                dailySeries={dailySeries}
-                periodLabel={periodLabel}
-                currency={currency}
-                summary={summary}
-                deltas={deltas}
-              />
+              <X size={16} aria-hidden="true" />
+            </button>
+          </div>
+        )}
 
-              <SummaryCards
-                summary={summary}
-                periodLabel={periodLabel}
-                deltas={deltas}
-                currency={currency}
-                fxRateInfo={{ activeRate, fxDate, fxSource }}
-                onQuickAction={handleQuickAction}
-              />
-            </section>
+        {error && (
+          <div className="app-error-banner" role="alert">
+            {error}
+          </div>
+        )}
 
-            <section
-              className="workspace-bento-grid"
-              aria-label="Transactions and category insights"
-            >
-              {loading && !samplePreviewActive ? (
-                <section className="panel-card" aria-busy="true">
-                  <p className="panel-subtitle">Loading transactions...</p>
-                </section>
-              ) : (
-                <TransactionList
-                  transactions={visibleTransactions}
-                  filters={filters}
-                  onFiltersChange={setFilters}
-                  onEdit={handleEditTransaction}
-                  onDelete={handleDelete}
-                  onExportCsv={handleExportVisible}
-                  currency={currency}
+        <main className="app-main">
+          {activeTab === "overview" && (
+            <>
+              {showQuickStart && (
+                <QuickStartCard
+                  isSignedIn={isSignedInAccount}
+                  onLogFirstEntry={() => handleQuickAction("expense")}
+                  onOpenBudgets={() => setActiveTab("automation")}
+                  onOpenSync={() => setAuthModalOpen(true)}
+                  onOpenHelp={() => setHelpModalOpen(true)}
+                  onLoadSample={handleEnterSamplePreview}
+                  onDismiss={handleDismissQuickStart}
                 />
               )}
 
-              <CategoryBreakdownCard
-                categoryBreakdown={categoryBreakdown}
-                theme={theme}
-                periodLabel={periodLabel}
-                currency={currency}
-              />
-            </section>
-          </>
-        )}
+              {dueRecurring.length > 0 && (
+                <div className="automation-banner" role="status">
+                  <div className="automation-banner-copy">
+                    <Sparkles size={16} aria-hidden="true" />
+                    <span>
+                      <strong>
+                        {dueRecurring.length} recurring{" "}
+                        {dueRecurring.length === 1 ? "entry" : "entries"} due
+                      </strong>{" "}
+                      for {formatMonthLabel(monthKey ?? getCurrentMonthKey())}.
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn-primary btn-compact"
+                    onClick={() => handlePostRecurring(dueRecurring)}
+                  >
+                    Post Due Now
+                  </button>
+                </div>
+              )}
 
-        {activeTab === "automation" && (
-          <Suspense fallback={<LazySectionFallback label="Loading budgets & automation..." />}>
-            <div className="two-col-grid">
-              <BudgetsPanel
-                budgetProgress={budgetProgress}
-                periodLabel={periodLabel}
-                currency={currency}
-                onSetBudget={setActiveCategoryBudget}
-              />
-              <RecurringPanel
+              <div className="dashboard-asymmetric-grid">
+                <div className="dashboard-primary-col">
+                  <CashFlowHeroCard
+                    monthlySeries={monthlySeries}
+                    dailySeries={dailySeries}
+                    theme={theme}
+                    periodLabel={periodLabel}
+                    currency={currency}
+                    summary={summary}
+                    deltas={deltas}
+                  />
+
+                  <CategoryBreakdownCard
+                    categoryBreakdown={categoryBreakdown}
+                    theme={theme}
+                    periodLabel={periodLabel}
+                    currency={currency}
+                  />
+                </div>
+
+                <div className="dashboard-rail-col">
+                  <SummaryCards
+                    summary={summary}
+                    periodLabel={periodLabel}
+                    deltas={deltas}
+                    currency={currency}
+                    fxRateInfo={{ activeRate, fxDate, fxSource }}
+                    onQuickAction={handleQuickAction}
+                  />
+
+                  {loading && !samplePreviewActive ? (
+                    <section className="panel-card" aria-busy="true">
+                      <p className="panel-subtitle">Loading transactions...</p>
+                    </section>
+                  ) : (
+                    <TransactionList
+                      transactions={visibleTransactions}
+                      filters={filters}
+                      onFiltersChange={setFilters}
+                      onEdit={handleEditTransaction}
+                      onDelete={handleDelete}
+                      onExportCsv={handleExportVisible}
+                      currency={currency}
+                    />
+                  )}
+                </div>
+              </div>
+            </>
+          )}
+
+          {activeTab === "automation" && (
+            <Suspense
+              fallback={<LazySectionFallback label="Loading budgets & automation..." />}
+            >
+              <div className="two-col-grid">
+                <BudgetsPanel
+                  budgetProgress={budgetProgress}
+                  periodLabel={periodLabel}
+                  currency={currency}
+                  onSetBudget={setActiveCategoryBudget}
+                />
+                <RecurringPanel
+                  rules={rules}
+                  dueTransactions={dueRecurring}
+                  targetMonthLabel={formatMonthLabel(monthKey ?? getCurrentMonthKey())}
+                  currency={currency}
+                  autoPostEnabled={autoPostEnabled}
+                  onToggleAutoPost={toggleAutoPost}
+                  onAddRule={addActiveRule}
+                  onToggleRule={toggleActiveRule}
+                  onDeleteRule={deleteActiveRule}
+                  onPostDue={handlePostRecurring}
+                />
+              </div>
+            </Suspense>
+          )}
+
+          {activeTab === "data" && (
+            <Suspense
+              fallback={<LazySectionFallback label="Loading import & export tools..." />}
+            >
+              <DataTransferPanel
+                visibleTransactions={visibleTransactions}
+                allTransactions={transactions}
+                budgets={budgets}
                 rules={rules}
-                dueTransactions={dueRecurring}
-                targetMonthLabel={formatMonthLabel(monthKey ?? getCurrentMonthKey())}
-                currency={currency}
-                autoPostEnabled={autoPostEnabled}
-                onToggleAutoPost={toggleAutoPost}
-                onAddRule={addActiveRule}
-                onToggleRule={toggleActiveRule}
-                onDeleteRule={deleteActiveRule}
-                onPostDue={handlePostRecurring}
+                periodLabel={periodLabel}
+                samplePreviewActive={samplePreviewActive}
+                onImportRows={handleImportRows}
+                onRestoreBackup={handleRestoreBackup}
+                onClearAll={handleClearAll}
+                onLoadSampleData={handleEnterSamplePreview}
+                onExitSamplePreview={handleExitSamplePreview}
               />
-            </div>
-          </Suspense>
-        )}
+            </Suspense>
+          )}
+        </main>
+      </div>
 
-        {activeTab === "data" && (
-          <Suspense fallback={<LazySectionFallback label="Loading import & export tools..." />}>
-            <DataTransferPanel
-              visibleTransactions={visibleTransactions}
-              allTransactions={transactions}
-              budgets={budgets}
-              rules={rules}
-              periodLabel={periodLabel}
-              samplePreviewActive={samplePreviewActive}
-              onImportRows={handleImportRows}
-              onRestoreBackup={handleRestoreBackup}
-              onClearAll={handleClearAll}
-              onLoadSampleData={handleEnterSamplePreview}
-              onExitSamplePreview={handleExitSamplePreview}
-            />
-          </Suspense>
-        )}
-      </main>
+      {/* Mobile Bottom Tab Bar (shown on screens <= 960px when sidebar hides) */}
+      <nav className="mobile-bottom-nav" aria-label="Mobile navigation">
+        <button
+          type="button"
+          className={`mobile-tab-btn ${activeTab === "overview" ? "active" : ""}`}
+          aria-label="Mobile overview"
+          aria-current={activeTab === "overview" ? "page" : undefined}
+          onClick={() => setActiveTab("overview")}
+        >
+          <LayoutDashboard size={17} aria-hidden="true" />
+          <span>Overview</span>
+        </button>
+
+        <button
+          type="button"
+          className={`mobile-tab-btn ${activeTab === "automation" ? "active" : ""}`}
+          aria-label="Mobile budgets"
+          aria-current={activeTab === "automation" ? "page" : undefined}
+          onClick={() => setActiveTab("automation")}
+        >
+          <PiggyBank size={17} aria-hidden="true" />
+          <span>Budgets</span>
+          {alertCount > 0 && <span className="tab-badge">{alertCount}</span>}
+        </button>
+
+        <button
+          type="button"
+          className={`mobile-tab-btn ${activeTab === "data" ? "active" : ""}`}
+          aria-label="Mobile data"
+          aria-current={activeTab === "data" ? "page" : undefined}
+          onClick={() => setActiveTab("data")}
+        >
+          <ArrowLeftRight size={17} aria-hidden="true" />
+          <span>Data</span>
+        </button>
+      </nav>
 
       <TransactionModal
         open={txModalOpen}

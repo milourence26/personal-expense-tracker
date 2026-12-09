@@ -1,12 +1,9 @@
 import {
-  ArrowLeftRight,
   ChevronLeft,
   ChevronRight,
   Download,
   HelpCircle,
-  LayoutDashboard,
   Moon,
-  PiggyBank,
   Sun,
   UserCircle2,
 } from "lucide-react";
@@ -30,6 +27,12 @@ function getFirstName(label) {
   return clean.split(/\s+/)[0];
 }
 
+const TAB_TITLES = {
+  overview: "Dashboard",
+  automation: "Budgets & Automation",
+  data: "Import & Export",
+};
+
 export default function HeaderBar({
   monthKey,
   onSelectMonth,
@@ -42,78 +45,80 @@ export default function HeaderBar({
   accountPhotoUrl,
   isSignedIn = false,
   onOpenAuth,
-  activeTab,
-  onTabChange,
-  alertCount = 0,
+  activeTab = "overview",
   onExportReport,
   onOpenHelp,
+  hasSidebar = false,
 }) {
   const isAllTime = monthKey === null;
   const activeMonthForShift = monthKey ?? getCurrentMonthKey();
   const firstName = getFirstName(accountLabel);
+  const pageTitle =
+    activeTab === "overview" && firstName
+      ? `Welcome Back, ${firstName}`
+      : (TAB_TITLES[activeTab] ?? "Dashboard");
 
   return (
     <header className="header-wrap">
-      <div className="topbar-row">
-        <div className="brand-group">
-          <BrandLogo size={40} />
-          <div className="brand-copy">
-            <span className="brand-wordmark">Personal Expense Tracker</span>
-            <p className="brand-subtitle">
-              <span
-                className={`status-dot ${mode === "firebase" ? "firebase" : "local"}`}
-                aria-hidden="true"
-              />
-              {mode === "firebase"
-                ? "Firebase Cloud Synced"
-                : "Saved on This Device"}
-            </p>
+      <div className="shell-topbar">
+        <div className="shell-topbar-left">
+          <div className={`brand-group ${hasSidebar ? "mobile-only-brand" : ""}`}>
+            <BrandLogo size={36} />
+            <div className="brand-copy">
+              <span className="brand-wordmark">
+                {hasSidebar ? "Expense Tracker" : "Personal Expense Tracker"}
+              </span>
+              {!hasSidebar && (
+                <p className="brand-subtitle">
+                  <span
+                    className={`status-dot ${mode === "firebase" ? "firebase" : "local"}`}
+                    aria-hidden="true"
+                  />
+                  {mode === "firebase"
+                    ? "Firebase Cloud Synced"
+                    : "Saved on This Device"}
+                </p>
+              )}
+            </div>
           </div>
+
+          <h1 className="shell-page-title">{pageTitle}</h1>
         </div>
 
-        {activeTab && onTabChange && (
-          <nav className="floating-pill-nav" aria-label="Workspace sections">
+        <div className="shell-topbar-right">
+          <div className="month-nav" role="group" aria-label="Month navigation">
             <button
               type="button"
-              className={`pill-nav-btn ${activeTab === "overview" ? "active" : ""}`}
-              aria-current={activeTab === "overview" ? "page" : undefined}
-              onClick={() => onTabChange("overview")}
+              className="icon-btn"
+              aria-label="Previous month"
+              onClick={() => onSelectMonth(shiftMonthKey(activeMonthForShift, -1))}
             >
-              <LayoutDashboard size={15} aria-hidden="true" />
-              <span>Overview</span>
+              <ChevronLeft size={16} aria-hidden="true" />
             </button>
-
+            <span className="month-label">
+              {isAllTime ? "All Time" : formatMonthLabel(monthKey)}
+            </span>
             <button
               type="button"
-              className={`pill-nav-btn ${activeTab === "automation" ? "active" : ""}`}
-              aria-current={activeTab === "automation" ? "page" : undefined}
-              onClick={() => onTabChange("automation")}
+              className="icon-btn"
+              aria-label="Next month"
+              onClick={() => onSelectMonth(shiftMonthKey(activeMonthForShift, 1))}
             >
-              <PiggyBank size={15} aria-hidden="true" />
-              <span>Budgets &amp; Automation</span>
-              {alertCount > 0 && (
-                <span
-                  className="tab-badge"
-                  aria-label={`${alertCount} items need attention`}
-                >
-                  {alertCount}
-                </span>
-              )}
+              <ChevronRight size={16} aria-hidden="true" />
             </button>
+          </div>
 
-            <button
-              type="button"
-              className={`pill-nav-btn ${activeTab === "data" ? "active" : ""}`}
-              aria-current={activeTab === "data" ? "page" : undefined}
-              onClick={() => onTabChange("data")}
-            >
-              <ArrowLeftRight size={15} aria-hidden="true" />
-              <span>Import &amp; Export</span>
-            </button>
-          </nav>
-        )}
+          <button
+            type="button"
+            className={`pill-btn ${isAllTime ? "active" : ""}`}
+            aria-pressed={isAllTime}
+            onClick={() =>
+              onSelectMonth(isAllTime ? getCurrentMonthKey() : null)
+            }
+          >
+            All Time
+          </button>
 
-        <div className="topbar-utilities">
           {currency && onCurrencyChange && (
             <label className="currency-select-wrap">
               <span className="sr-only">Display currency</span>
@@ -159,6 +164,18 @@ export default function HeaderBar({
             )}
           </button>
 
+          {onExportReport && (
+            <button
+              type="button"
+              className="circle-icon-btn"
+              aria-label="Export CSV report"
+              title="Export Report"
+              onClick={onExportReport}
+            >
+              <Download size={16} aria-hidden="true" />
+            </button>
+          )}
+
           {onOpenAuth && (
             <button
               type="button"
@@ -184,60 +201,6 @@ export default function HeaderBar({
               <span className="account-pill-label">
                 {accountLabel || "Account"}
               </span>
-            </button>
-          )}
-        </div>
-      </div>
-
-      <div className="welcome-hero-row">
-        <div className="welcome-copy">
-          <h1 className="welcome-heading">
-            {firstName ? `Welcome Back, ${firstName}!` : "Welcome Back!"}
-          </h1>
-        </div>
-
-        <div className="welcome-actions">
-          <div className="month-nav" role="group" aria-label="Month navigation">
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label="Previous month"
-              onClick={() => onSelectMonth(shiftMonthKey(activeMonthForShift, -1))}
-            >
-              <ChevronLeft size={17} aria-hidden="true" />
-            </button>
-            <span className="month-label">
-              {isAllTime ? "All Time" : formatMonthLabel(monthKey)}
-            </span>
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label="Next month"
-              onClick={() => onSelectMonth(shiftMonthKey(activeMonthForShift, 1))}
-            >
-              <ChevronRight size={17} aria-hidden="true" />
-            </button>
-          </div>
-
-          <button
-            type="button"
-            className={`pill-btn ${isAllTime ? "active" : ""}`}
-            aria-pressed={isAllTime}
-            onClick={() =>
-              onSelectMonth(isAllTime ? getCurrentMonthKey() : null)
-            }
-          >
-            All Time
-          </button>
-
-          {onExportReport && (
-            <button
-              type="button"
-              className="cta-pill-btn"
-              onClick={onExportReport}
-            >
-              <Download size={15} aria-hidden="true" />
-              <span>Export Report</span>
             </button>
           )}
         </div>

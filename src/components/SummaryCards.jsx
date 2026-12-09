@@ -1,6 +1,5 @@
 import {
   ArrowDownRight,
-  ArrowUpDown,
   ArrowUpRight,
   Wallet,
 } from "lucide-react";
@@ -49,18 +48,19 @@ export default function SummaryCards({
     >
       <div className="hero-card-top">
         <div>
-          <span className="hero-card-eyebrow">Net Balance</span>
+          <span className="hero-card-eyebrow">
+            <Wallet size={14} aria-hidden="true" />
+            <span>Account Balance</span>
+          </span>
           <p className="hero-big-figure">
             {formatCurrency(netCents, { showSign: true, currencyCode: currency })}
           </p>
         </div>
 
-        <div className="hero-top-pills">
-          <span className="hero-glass-pill">
-            <span>Savings</span>
-            <strong data-testid="savings-rate-value">{formattedRate}</strong>
-          </span>
-        </div>
+        <span className="hero-glass-pill">
+          <span>Savings</span>
+          <strong data-testid="savings-rate-value">{formattedRate}</strong>
+        </span>
       </div>
 
       <div className="hero-meta-strip">
@@ -80,32 +80,6 @@ export default function SummaryCards({
         />
       </div>
 
-      {onQuickAction && (
-        <div className="hero-action-row">
-          <button
-            type="button"
-            className="hero-white-pill"
-            onClick={() => onQuickAction("income")}
-          >
-            <ArrowUpRight size={16} aria-hidden="true" />
-            <span>Log Income</span>
-          </button>
-
-          <span className="hero-swap-dot" aria-hidden="true">
-            <ArrowUpDown size={15} />
-          </span>
-
-          <button
-            type="button"
-            className="hero-white-pill"
-            onClick={() => onQuickAction("expense")}
-          >
-            <ArrowDownRight size={16} aria-hidden="true" />
-            <span>Log Expense</span>
-          </button>
-        </div>
-      )}
-
       <div className="hero-mini-metrics">
         <div className="hero-metric-box">
           <span className="hero-metric-label">Total Income</span>
@@ -122,17 +96,27 @@ export default function SummaryCards({
         </div>
       </div>
 
-      <div className="wallet-stack-visual" aria-hidden="true">
-        <div className="wallet-stack-back wallet-stack-2" />
-        <div className="wallet-stack-back wallet-stack-1" />
-        <div className="wallet-stack-front">
-          <span className="wallet-stack-label">
-            <Wallet size={14} />
-            Cash · Bank · GCash · Card
-          </span>
-          <span className="wallet-stack-period">{periodLabel}</span>
+      {onQuickAction && (
+        <div className="hero-action-pair">
+          <button
+            type="button"
+            className="hero-white-pill"
+            onClick={() => onQuickAction("income")}
+          >
+            <ArrowUpRight size={16} aria-hidden="true" />
+            <span>Log Income</span>
+          </button>
+
+          <button
+            type="button"
+            className="hero-glass-btn"
+            onClick={() => onQuickAction("expense")}
+          >
+            <ArrowDownRight size={16} aria-hidden="true" />
+            <span>Log Expense</span>
+          </button>
         </div>
-      </div>
+      )}
     </section>
   );
 }
