@@ -37,7 +37,7 @@ export default function SummaryCards({
 
   return (
     <section className="summary-grid" aria-label="Monthly financial summary">
-      <article className="kpi-card">
+      <article className="kpi-card kpi-income">
         <div className="kpi-header">
           <span>Total Income</span>
           <span className="kpi-badge income" aria-hidden="true">
@@ -56,7 +56,7 @@ export default function SummaryCards({
         </p>
       </article>
 
-      <article className="kpi-card">
+      <article className="kpi-card kpi-expense">
         <div className="kpi-header">
           <span>Total Expenses</span>
           <span className="kpi-badge expense" aria-hidden="true">
@@ -76,7 +76,7 @@ export default function SummaryCards({
         </p>
       </article>
 
-      <article className="kpi-card">
+      <article className="kpi-card kpi-balance">
         <div className="kpi-header">
           <span>Net Balance</span>
           <span className="kpi-badge neutral" aria-hidden="true">
@@ -95,7 +95,7 @@ export default function SummaryCards({
         </p>
       </article>
 
-      <article className="kpi-card">
+      <article className="kpi-card kpi-rate">
         <div className="kpi-header">
           <span>Savings Rate</span>
           <span className="kpi-badge neutral" aria-hidden="true">

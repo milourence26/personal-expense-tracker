@@ -1,9 +1,11 @@
 import { useMemo, useState } from "react";
 import {
   ArrowLeftRight,
+  Cloud,
   LayoutDashboard,
   PiggyBank,
   Sparkles,
+  X,
 } from "lucide-react";
 import HeaderBar from "./components/HeaderBar.jsx";
 import SummaryCards from "./components/SummaryCards.jsx";
@@ -83,6 +85,10 @@ export default function App({ repo, initialMonthKey } = {}) {
 
   const [activeTab, setActiveTab] = useState("overview");
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [syncNudgeDismissed, setSyncNudgeDismissed] = useState(false);
+  const isSignedInAccount = Boolean(auth.user && !auth.user.isAnonymous);
+  const showCloudSignInNudge =
+    auth.isFirebase && !isSignedInAccount && !syncNudgeDismissed;
   const [monthKey, setMonthKey] = useState(
     () => initialMonthKey ?? getCurrentMonthKey(),
   );
@@ -262,8 +268,41 @@ export default function App({ repo, initialMonthKey } = {}) {
         currency={currency}
         onCurrencyChange={setCurrency}
         accountLabel={auth.displayLabel}
+        accountPhotoUrl={auth.user?.photoURL ?? ""}
+        isSignedIn={isSignedInAccount}
         onOpenAuth={() => setAuthModalOpen(true)}
       />
+
+      {showCloudSignInNudge && (
+        <div className="sync-nudge-banner" role="region" aria-label="Cloud sign-in prompt">
+          <div className="sync-nudge-copy">
+            <span className="sync-nudge-icon" aria-hidden="true">
+              <Cloud size={16} />
+            </span>
+            <span>
+              <strong>Sync across your devices:</strong> Sign in with Google or
+              Email to access your real expenses on both laptop and phone.
+            </span>
+          </div>
+          <div className="sync-nudge-actions">
+            <button
+              type="button"
+              className="btn-primary btn-compact"
+              onClick={() => setAuthModalOpen(true)}
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label="Dismiss sign-in prompt"
+              onClick={() => setSyncNudgeDismissed(true)}
+            >
+              <X size={16} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
 
       <nav className="app-tabs" aria-label="Workspace sections">
         <button

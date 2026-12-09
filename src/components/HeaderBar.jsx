@@ -13,6 +13,11 @@ import {
   shiftMonthKey,
 } from "../domain/analytics.js";
 
+function getInitial(label) {
+  const clean = (label || "").trim();
+  return clean ? clean[0].toUpperCase() : "U";
+}
+
 export default function HeaderBar({
   monthKey,
   onSelectMonth,
@@ -22,6 +27,8 @@ export default function HeaderBar({
   currency,
   onCurrencyChange,
   accountLabel,
+  accountPhotoUrl,
+  isSignedIn = false,
   onOpenAuth,
 }) {
   const isAllTime = monthKey === null;
@@ -101,17 +108,34 @@ export default function HeaderBar({
           {onOpenAuth && (
             <button
               type="button"
-              className="pill-btn"
+              className={`pill-btn account-pill ${isSignedIn ? "signed-in" : ""}`}
               onClick={onOpenAuth}
             >
-              <UserCircle2 size={16} aria-hidden="true" />
-              <span>{accountLabel || "Account"}</span>
+              {isSignedIn ? (
+                accountPhotoUrl ? (
+                  <img
+                    src={accountPhotoUrl}
+                    alt=""
+                    className="header-avatar-img"
+                    referrerPolicy="no-referrer"
+                  />
+                ) : (
+                  <span className="header-avatar-chip" aria-hidden="true">
+                    {getInitial(accountLabel)}
+                  </span>
+                )
+              ) : (
+                <UserCircle2 size={16} aria-hidden="true" />
+              )}
+              <span className="account-pill-label">
+                {accountLabel || "Account"}
+              </span>
             </button>
           )}
 
           <button
             type="button"
-            className="icon-btn"
+            className="icon-btn theme-toggle-btn"
             aria-label={
               theme === "dark" ? "Switch to light theme" : "Switch to dark theme"
             }

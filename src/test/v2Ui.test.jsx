@@ -27,6 +27,7 @@ vi.mock("react-chartjs-2", () => ({
 }));
 
 import App from "../App";
+import AuthModal from "../components/AuthModal";
 import { createLocalTransactionRepo } from "../services/localTransactionRepo";
 import { setActiveCurrency } from "../config/currency";
 
@@ -144,5 +145,51 @@ describe("Personal Expense Tracker v2 features", () => {
     expect(
       await screen.findByText(/cleared all transactions, budgets, and recurring rules/i),
     ).toBeInTheDocument();
+  });
+
+  it("renders modern Firebase AuthModal with Google OAuth, password visibility toggle, and friendly error messaging", async () => {
+    const user = userEvent.setup();
+    const signInEmail = vi.fn().mockResolvedValue(undefined);
+    const signInGoogle = vi.fn().mockResolvedValue(undefined);
+
+    render(
+      <AuthModal
+        open
+        onClose={vi.fn()}
+        auth={{
+          isFirebase: true,
+          user: { uid: "anon-1", isAnonymous: true },
+          guestName: "",
+          displayLabel: "Account",
+          authError: "Firebase: Error (auth/invalid-credential).",
+          busy: false,
+          setGuestName: vi.fn(),
+          signInEmail,
+          registerEmail: vi.fn(),
+          signInGoogle,
+          logout: vi.fn(),
+        }}
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: /continue with google/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/incorrect email or password/i),
+    ).toBeInTheDocument();
+
+    const passwordInput = screen.getByLabelText(/^password \(min\. 6 characters\)$/i);
+    expect(passwordInput).toHaveAttribute("type", "password");
+    await user.click(screen.getByRole("button", { name: /show password/i }));
+    expect(passwordInput).toHaveAttribute("type", "text");
+
+    await user.type(screen.getByLabelText(/^email$/i), "test@example.com");
+    await user.type(passwordInput, "secret123");
+    const submitBtn = screen
+      .getAllByRole("button", { name: /^sign in$/i })
+      .find((btn) => btn.getAttribute("type") === "submit");
+    await user.click(submitBtn);
+    expect(signInEmail).toHaveBeenCalledWith("test@example.com", "secret123");
   });
 });
