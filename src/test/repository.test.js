@@ -10,7 +10,9 @@ const firestoreMocks = vi.hoisted(() => ({
   addDoc: vi.fn(),
   updateDoc: vi.fn(),
   deleteDoc: vi.fn(),
+  getDoc: vi.fn(),
   getDocs: vi.fn(),
+  setDoc: vi.fn(),
   serverTimestamp: vi.fn(() => "__SERVER_TS__"),
 }));
 
@@ -26,6 +28,7 @@ import { isFirebaseConfigured } from "../services/firebase";
 import { createSeedTransactions } from "../services/seedData";
 import { createLocalTransactionRepo } from "../services/localTransactionRepo";
 import { createFirestoreTransactionRepo } from "../services/firestoreTransactionRepo";
+import { mergeSnapshotIntoUser } from "../services/migrateUserData";
 
 function createMemoryStorage(initial = {}) {
   const map = new Map(Object.entries(initial));
@@ -273,5 +276,74 @@ describe("createFirestoreTransactionRepo", () => {
     );
     unsub();
     expect(secondUnsub).toHaveBeenCalledTimes(1);
+  });
+
+  it("migrates unique anonymous transactions, budgets, and recurring rules into an existing account", async () => {
+    firestoreMocks.getDocs.mockResolvedValue({
+      docs: [
+        {
+          id: "existing-1",
+          data: () => ({
+            type: "expense",
+            amountCents: 10000,
+            categoryId: "food",
+            date: "2026-12-09",
+            description: "Already synced lunch",
+          }),
+        },
+      ],
+    });
+    firestoreMocks.getDoc
+      .mockResolvedValueOnce({
+        exists: () => true,
+        data: () => ({ limits: { food: 500000 } }),
+      })
+      .mockResolvedValueOnce({
+        exists: () => true,
+        data: () => ({ rules: [] }),
+      });
+    firestoreMocks.addDoc.mockResolvedValue({ id: "migrated-1" });
+    firestoreMocks.setDoc.mockResolvedValue(undefined);
+
+    const result = await mergeSnapshotIntoUser({ __db: true }, "real-user-1", {
+      transactions: [
+        {
+          type: "expense",
+          amountCents: 10000,
+          categoryId: "food",
+          date: "2026-12-09",
+          description: "Already synced lunch",
+        },
+        {
+          type: "income",
+          amountCents: 500000,
+          categoryId: "freelance",
+          date: "2026-12-09",
+          description: "Guest freelance payout",
+          wallet: "Bank",
+          note: "",
+        },
+      ],
+      budgets: { food: 900000, transport: 200000 },
+      recurringRules: [
+        {
+          id: "rec-1",
+          type: "expense",
+          amountCents: 150000,
+          categoryId: "utilities",
+          dayOfMonth: 5,
+          description: "Fiber internet",
+          active: true,
+        },
+      ],
+    });
+
+    expect(result).toEqual({
+      migratedTransactions: 1,
+      migratedBudgets: 1,
+      migratedRules: 1,
+    });
+    expect(firestoreMocks.addDoc).toHaveBeenCalledTimes(1);
+    expect(firestoreMocks.setDoc).toHaveBeenCalledTimes(2);
   });
 });

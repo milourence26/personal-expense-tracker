@@ -3,6 +3,7 @@ import { describe, it, expect } from "vitest";
 import { suggestCategory } from "../domain/autoCategorize";
 import { computeBudgetProgress } from "../domain/budgets";
 import {
+  findAutoPostableRecurringTransactions,
   findDueRecurringTransactions,
   createSeedRecurringRules,
 } from "../domain/recurring";
@@ -90,6 +91,48 @@ describe("recurring transactions", () => {
     const due = findDueRecurringTransactions(rules, [], "2026-02");
     expect(due).toHaveLength(1);
     expect(due[0].date).toBe("2026-02-28");
+  });
+
+  it("auto-posts only current-month rules whose scheduled day has arrived or passed", () => {
+    const rules = [
+      {
+        id: "rec-day1",
+        type: "income",
+        amountCents: 4500000,
+        categoryId: "salary",
+        description: "Salary",
+        dayOfMonth: 1,
+        active: true,
+      },
+      {
+        id: "rec-day9",
+        type: "expense",
+        amountCents: 120000,
+        categoryId: "utilities",
+        description: "Internet",
+        dayOfMonth: 9,
+        active: true,
+      },
+      {
+        id: "rec-day25",
+        type: "expense",
+        amountCents: 50000,
+        categoryId: "entertainment",
+        description: "Future subscription",
+        dayOfMonth: 25,
+        active: true,
+      },
+    ];
+
+    const autoPostable = findAutoPostableRecurringTransactions(
+      rules,
+      [],
+      "2026-12-09",
+    );
+    expect(autoPostable.map((item) => item.recurringKey)).toEqual([
+      "rec-day1:2026-12",
+      "rec-day9:2026-12",
+    ]);
   });
 });
 

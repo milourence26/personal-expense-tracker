@@ -236,7 +236,9 @@ describe("Polish: focus management, charts reduced-motion, and demo reset", () =
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /import & export/i }));
-    await user.click(screen.getByRole("button", { name: /clear all data/i }));
+    await user.click(
+      await screen.findByRole("button", { name: /clear all data/i }),
+    );
     await user.click(
       screen.getByRole("button", { name: /confirm clear all/i }),
     );

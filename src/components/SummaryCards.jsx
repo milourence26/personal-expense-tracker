@@ -33,6 +33,7 @@ export default function SummaryCards({
   periodLabel,
   deltas,
   currency,
+  fxRateInfo,
   onQuickAction,
 }) {
   const { incomeCents, expenseCents, netCents, savingsRate, count } = summary;
@@ -66,6 +67,13 @@ export default function SummaryCards({
         <span className="hero-glass-chip">
           {periodLabel} · {count} {count === 1 ? "record" : "records"}
         </span>
+        {fxRateInfo && currency && currency !== "PHP" && (
+          <span className="hero-glass-chip" data-testid="fx-rate-badge">
+            {fxRateInfo.fxSource === "live" ? "Live FX" : "Ref FX"} · 1 PHP ={" "}
+            {Number(fxRateInfo.activeRate).toFixed(currency === "JPY" ? 2 : 4)}{" "}
+            {currency}
+          </span>
+        )}
         <DeltaChip
           pct={deltas?.incomeDeltaPct}
           previousLabel={deltas?.previousLabel}

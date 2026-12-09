@@ -14,6 +14,8 @@ export default function RecurringPanel({
   dueTransactions,
   targetMonthLabel,
   currency,
+  autoPostEnabled = true,
+  onToggleAutoPost,
   onAddRule,
   onToggleRule,
   onDeleteRule,
@@ -86,9 +88,20 @@ export default function RecurringPanel({
             Recurring Transactions
           </h2>
           <p className="panel-subtitle">
-            Auto-post monthly salary, rent, and bills in one click
+            Automatically posts due bills &amp; salary when their day arrives
           </p>
         </div>
+
+        {onToggleAutoPost && (
+          <button
+            type="button"
+            className={`pill-btn btn-compact ${autoPostEnabled ? "active" : ""}`}
+            aria-pressed={autoPostEnabled}
+            onClick={onToggleAutoPost}
+          >
+            {autoPostEnabled ? "Auto-Post: On" : "Auto-Post: Off"}
+          </button>
+        )}
       </div>
 
       {dueTransactions.length > 0 && (

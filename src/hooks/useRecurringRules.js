@@ -4,6 +4,17 @@ import { createSeedRecurringRules } from "../domain/recurring.js";
 import { getFirebaseServices } from "../services/firebase.js";
 
 const STORAGE_KEY = "personal-expense-tracker:recurring:v2";
+const AUTOPOST_KEY = "personal-expense-tracker:autopost:v1";
+
+function loadAutoPostPref() {
+  try {
+    const raw = window.localStorage.getItem(AUTOPOST_KEY);
+    if (raw === "0") return false;
+  } catch {
+    // Default enabled.
+  }
+  return true;
+}
 
 function loadLocalRules() {
   try {
@@ -30,6 +41,19 @@ function saveLocalRules(rules) {
 
 export function useRecurringRules(userId = null) {
   const [rules, setRules] = useState(loadLocalRules);
+  const [autoPostEnabled, setAutoPostEnabled] = useState(loadAutoPostPref);
+
+  const toggleAutoPost = useCallback(() => {
+    setAutoPostEnabled((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(AUTOPOST_KEY, next ? "1" : "0");
+      } catch {
+        // Ignore storage write errors.
+      }
+      return next;
+    });
+  }, []);
 
   useEffect(() => {
     if (!userId) return undefined;
@@ -134,6 +158,8 @@ export function useRecurringRules(userId = null) {
 
   return {
     rules,
+    autoPostEnabled,
+    toggleAutoPost,
     addRule,
     toggleRule,
     deleteRule,

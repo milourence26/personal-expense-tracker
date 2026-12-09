@@ -1,15 +1,28 @@
+export const BASE_CURRENCY = "PHP";
+
 export const SUPPORTED_CURRENCIES = [
-  { code: "PHP", locale: "en-PH", label: "PHP (₱)" },
-  { code: "USD", locale: "en-US", label: "USD ($)" },
-  { code: "EUR", locale: "de-DE", label: "EUR (€)" },
-  { code: "GBP", locale: "en-GB", label: "GBP (£)" },
-  { code: "JPY", locale: "ja-JP", label: "JPY (¥)" },
+  { code: "PHP", locale: "en-PH", label: "PHP (₱)", symbol: "₱" },
+  { code: "USD", locale: "en-US", label: "USD ($)", symbol: "$" },
+  { code: "EUR", locale: "de-DE", label: "EUR (€)", symbol: "€" },
+  { code: "GBP", locale: "en-GB", label: "GBP (£)", symbol: "£" },
+  { code: "JPY", locale: "ja-JP", label: "JPY (¥)", symbol: "¥" },
 ];
 
+// Fallback reference rates relative to 1 PHP when offline or before live fetch resolves.
+export const DEFAULT_FX_RATES = Object.freeze({
+  PHP: 1,
+  USD: 0.0172,
+  EUR: 0.0161,
+  GBP: 0.0136,
+  JPY: 2.65,
+});
+
 export const CURRENCY_CONFIG = {
-  code: "PHP",
+  code: BASE_CURRENCY,
   locale: "en-PH",
 };
+
+let activeFxRates = { ...DEFAULT_FX_RATES };
 
 const FORMATTER_CACHE = new Map();
 
@@ -37,14 +50,50 @@ export function setActiveCurrency(code) {
   }
 }
 
+export function setExchangeRates(ratesMap = {}) {
+  const next = { ...DEFAULT_FX_RATES };
+  for (const item of SUPPORTED_CURRENCIES) {
+    const val = Number(ratesMap[item.code]);
+    if (Number.isFinite(val) && val > 0) {
+      next[item.code] = val;
+    }
+  }
+  next[BASE_CURRENCY] = 1;
+  activeFxRates = next;
+}
+
+export function getExchangeRate(code = CURRENCY_CONFIG.code, rates = activeFxRates) {
+  const target = code || CURRENCY_CONFIG.code;
+  if (target === BASE_CURRENCY) return 1;
+  const rate = Number(rates?.[target]);
+  if (Number.isFinite(rate) && rate > 0) return rate;
+  return DEFAULT_FX_RATES[target] ?? 1;
+}
+
+export function convertFromBaseCents(
+  amountCents,
+  targetCode = CURRENCY_CONFIG.code,
+  rates = activeFxRates,
+) {
+  if (!Number.isFinite(amountCents) || amountCents === 0) return 0;
+  const rate = getExchangeRate(targetCode, rates);
+  if (rate === 1) return Math.round(amountCents);
+  return Math.round(amountCents * rate);
+}
+
 export function formatCurrency(
   amountCents,
-  { showSign = false, currencyCode } = {},
+  { showSign = false, currencyCode, convert = true, rates } = {},
 ) {
-  const safeCents =
+  const resolvedCode = currencyCode ?? CURRENCY_CONFIG.code;
+  const safeBaseCents =
     Number.isFinite(amountCents) && amountCents !== 0 ? amountCents : 0;
-  const formatted = getFormatter(currencyCode).format(safeCents / 100);
-  if (showSign && safeCents > 0) {
+  const displayCents = convert
+    ? convertFromBaseCents(safeBaseCents, resolvedCode, rates ?? activeFxRates)
+    : Math.round(safeBaseCents);
+  const normalizedCents = displayCents === 0 ? 0 : displayCents;
+  const formatted = getFormatter(resolvedCode).format(normalizedCents / 100);
+  if (showSign && normalizedCents > 0) {
     return `+${formatted}`;
   }
   return formatted;

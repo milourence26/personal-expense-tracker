@@ -59,10 +59,13 @@ describe("Personal Expense Tracker v2 features", () => {
 
     expect(container.querySelector(".brand-logo-svg")).toBeInTheDocument();
 
-    // Switch currency from PHP to USD
+    // Switch currency from PHP to USD and verify real FX conversion + rate chip
     await user.selectOptions(screen.getByLabelText(/display currency/i), "USD");
     const summarySection = screen.getByLabelText(/monthly financial summary/i);
-    expect(within(summarySection).getByText("$57,000.00")).toBeInTheDocument();
+    expect(within(summarySection).getByText("$980.40")).toBeInTheDocument();
+    expect(within(summarySection).getByTestId("fx-rate-badge")).toHaveTextContent(
+      /1 PHP = 0\.0172 USD/i,
+    );
 
     // Toggle 6-Month Cash Flow -> Daily Spending line chart
     await user.click(screen.getByRole("button", { name: /^daily$/i }));
@@ -87,17 +90,21 @@ describe("Personal Expense Tracker v2 features", () => {
 
     render(<App repo={repo} initialMonthKey="2026-12" />);
 
-    // Open Account modal and save display name
+    // Open Account modal (lazy-loaded) and save display name
     await user.click(screen.getByRole("button", { name: /^account$/i }));
-    expect(screen.getByRole("dialog", { name: /account & sync/i })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("dialog", { name: /account & sync/i }),
+    ).toBeInTheDocument();
     await user.type(screen.getByLabelText(/your display name/i), "Milourence");
     await user.click(screen.getByRole("button", { name: /save display name/i }));
     await user.click(screen.getByRole("button", { name: /close account dialog/i }));
     expect(screen.getByRole("button", { name: /milourence/i })).toBeInTheDocument();
 
-    // Opt in to Load Sample Data from Import & Export tab
+    // Opt in to Load Sample Data from Import & Export tab (lazy-loaded)
     await user.click(screen.getByRole("button", { name: /import & export/i }));
-    await user.click(screen.getByRole("button", { name: /load sample data/i }));
+    await user.click(
+      await screen.findByRole("button", { name: /load sample data/i }),
+    );
     expect(
       await screen.findByText(/loaded optional sample data/i),
     ).toBeInTheDocument();
@@ -109,7 +116,7 @@ describe("Personal Expense Tracker v2 features", () => {
     );
 
     expect(
-      screen.getByRole("heading", { name: /monthly category budgets/i }),
+      await screen.findByRole("heading", { name: /monthly category budgets/i }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: /recurring transactions/i }),
@@ -214,11 +221,11 @@ describe("Personal Expense Tracker v2 features", () => {
       screen.queryByRole("heading", { name: /quick start/i }),
     ).not.toBeInTheDocument();
 
-    // Topbar '?' button opens the Help & Quick Start Guide dialog with direct navigation actions
+    // Topbar '?' button opens the Help & Quick Start Guide dialog (lazy-loaded) with direct navigation actions
     await user.click(
       screen.getByRole("button", { name: /open help and quick guide/i }),
     );
-    const dialog = screen.getByRole("dialog", {
+    const dialog = await screen.findByRole("dialog", {
       name: /help & quick start guide/i,
     });
     expect(dialog).toBeInTheDocument();
@@ -235,7 +242,7 @@ describe("Personal Expense Tracker v2 features", () => {
       screen.queryByRole("dialog", { name: /help & quick start guide/i }),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: /monthly category budgets/i }),
+      await screen.findByRole("heading", { name: /monthly category budgets/i }),
     ).toBeInTheDocument();
   });
 });

@@ -92,3 +92,20 @@ export function findDueRecurringTransactions(
 
   return due;
 }
+
+export function findAutoPostableRecurringTransactions(
+  rules = [],
+  existingTransactions = [],
+  todayDateString,
+) {
+  if (typeof todayDateString !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(todayDateString)) {
+    return [];
+  }
+  const currentMonthKey = todayDateString.slice(0, 7);
+  const dueForMonth = findDueRecurringTransactions(
+    rules,
+    existingTransactions,
+    currentMonthKey,
+  );
+  return dueForMonth.filter((item) => item.date <= todayDateString);
+}

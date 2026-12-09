@@ -12,7 +12,10 @@ import {
   Tooltip,
 } from "chart.js";
 import { Bar, Doughnut, Line } from "react-chartjs-2";
-import { formatCurrency } from "../config/currency.js";
+import {
+  convertFromBaseCents,
+  formatCurrency,
+} from "../config/currency.js";
 
 ChartJS.register(
   CategoryScale,
@@ -59,21 +62,25 @@ export function CashFlowHeroCard({
       datasets: [
         {
           label: "Income",
-          data: monthlySeries.map((bucket) => bucket.incomeCents / 100),
+          data: monthlySeries.map(
+            (bucket) => convertFromBaseCents(bucket.incomeCents, currency) / 100,
+          ),
           backgroundColor: incomeBarColor,
           borderRadius: 8,
           maxBarThickness: 22,
         },
         {
           label: "Expenses",
-          data: monthlySeries.map((bucket) => bucket.expenseCents / 100),
+          data: monthlySeries.map(
+            (bucket) => convertFromBaseCents(bucket.expenseCents, currency) / 100,
+          ),
           backgroundColor: expenseBarColor,
           borderRadius: 8,
           maxBarThickness: 22,
         },
       ],
     }),
-    [monthlySeries],
+    [monthlySeries, currency],
   );
 
   const barOptions = useMemo(
@@ -95,7 +102,7 @@ export function CashFlowHeroCard({
           cornerRadius: 12,
           callbacks: {
             label: (ctx) =>
-              `${ctx.dataset.label}: ${formatCurrency(Math.round((ctx.parsed.y ?? 0) * 100), { currencyCode: currency })}`,
+              `${ctx.dataset.label}: ${formatCurrency(Math.round((ctx.parsed.y ?? 0) * 100), { currencyCode: currency, convert: false })}`,
           },
         },
       },
@@ -113,6 +120,7 @@ export function CashFlowHeroCard({
             callback: (val) =>
               formatCurrency(Math.round(Number(val) * 100), {
                 currencyCode: currency,
+                convert: false,
               }),
           },
           grid: { color: gridColor },
@@ -128,7 +136,9 @@ export function CashFlowHeroCard({
       datasets: [
         {
           label: "Daily Expenses",
-          data: dailySeries.map((d) => d.expenseCents / 100),
+          data: dailySeries.map(
+            (d) => convertFromBaseCents(d.expenseCents, currency) / 100,
+          ),
           borderColor: "#F2C88B",
           backgroundColor: "rgba(242, 200, 139, 0.22)",
           fill: true,
@@ -138,7 +148,7 @@ export function CashFlowHeroCard({
         },
       ],
     }),
-    [dailySeries],
+    [dailySeries, currency],
   );
 
   const hasCashFlowData = monthlySeries.some(
@@ -285,14 +295,16 @@ export function CategoryBreakdownCard({
       labels: categoryBreakdown.map((item) => item.label),
       datasets: [
         {
-          data: categoryBreakdown.map((item) => item.totalCents / 100),
+          data: categoryBreakdown.map(
+            (item) => convertFromBaseCents(item.totalCents, currency) / 100,
+          ),
           backgroundColor: categoryBreakdown.map((item) => item.color),
           borderColor: isDark ? "#1A1917" : "#FFFFFF",
           borderWidth: 3,
         },
       ],
     }),
-    [categoryBreakdown, isDark],
+    [categoryBreakdown, isDark, currency],
   );
 
   const doughnutOptions = useMemo(
@@ -306,7 +318,7 @@ export function CategoryBreakdownCard({
         tooltip: {
           callbacks: {
             label: (ctx) =>
-              `${ctx.label}: ${formatCurrency(Math.round((ctx.parsed ?? 0) * 100), { currencyCode: currency })}`,
+              `${ctx.label}: ${formatCurrency(Math.round((ctx.parsed ?? 0) * 100), { currencyCode: currency, convert: false })}`,
           },
         },
       },
