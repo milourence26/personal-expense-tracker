@@ -1,7 +1,11 @@
 import {
+  ArrowLeftRight,
   ChevronLeft,
   ChevronRight,
+  Download,
+  LayoutDashboard,
   Moon,
+  PiggyBank,
   Sun,
   UserCircle2,
 } from "lucide-react";
@@ -18,6 +22,13 @@ function getInitial(label) {
   return clean ? clean[0].toUpperCase() : "U";
 }
 
+function getFirstName(label) {
+  const clean = (label || "").trim();
+  if (!clean || clean.toLowerCase() === "account") return "";
+  if (clean.includes("@")) return clean.split("@")[0];
+  return clean.split(/\s+/)[0];
+}
+
 export default function HeaderBar({
   monthKey,
   onSelectMonth,
@@ -30,17 +41,22 @@ export default function HeaderBar({
   accountPhotoUrl,
   isSignedIn = false,
   onOpenAuth,
+  activeTab,
+  onTabChange,
+  alertCount = 0,
+  onExportReport,
 }) {
   const isAllTime = monthKey === null;
   const activeMonthForShift = monthKey ?? getCurrentMonthKey();
+  const firstName = getFirstName(accountLabel);
 
   return (
     <header className="header-wrap">
-      <div className="header-bar">
+      <div className="topbar-row">
         <div className="brand-group">
-          <BrandLogo size={44} />
-          <div>
-            <h1 className="brand-title">Personal Expense Tracker</h1>
+          <BrandLogo size={40} />
+          <div className="brand-copy">
+            <span className="brand-wordmark">Personal Expense Tracker</span>
             <p className="brand-subtitle">
               <span
                 className={`status-dot ${mode === "firebase" ? "firebase" : "local"}`}
@@ -53,40 +69,49 @@ export default function HeaderBar({
           </div>
         </div>
 
-        <div className="header-controls">
-          <div className="month-nav" role="group" aria-label="Month navigation">
+        {activeTab && onTabChange && (
+          <nav className="floating-pill-nav" aria-label="Workspace sections">
             <button
               type="button"
-              className="icon-btn"
-              aria-label="Previous month"
-              onClick={() => onSelectMonth(shiftMonthKey(activeMonthForShift, -1))}
+              className={`pill-nav-btn ${activeTab === "overview" ? "active" : ""}`}
+              aria-current={activeTab === "overview" ? "page" : undefined}
+              onClick={() => onTabChange("overview")}
             >
-              <ChevronLeft size={18} aria-hidden="true" />
+              <LayoutDashboard size={15} aria-hidden="true" />
+              <span>Overview</span>
             </button>
-            <span className="month-label">
-              {isAllTime ? "All Time" : formatMonthLabel(monthKey)}
-            </span>
+
             <button
               type="button"
-              className="icon-btn"
-              aria-label="Next month"
-              onClick={() => onSelectMonth(shiftMonthKey(activeMonthForShift, 1))}
+              className={`pill-nav-btn ${activeTab === "automation" ? "active" : ""}`}
+              aria-current={activeTab === "automation" ? "page" : undefined}
+              onClick={() => onTabChange("automation")}
             >
-              <ChevronRight size={18} aria-hidden="true" />
+              <PiggyBank size={15} aria-hidden="true" />
+              <span>Budgets &amp; Automation</span>
+              {alertCount > 0 && (
+                <span
+                  className="tab-badge"
+                  aria-label={`${alertCount} items need attention`}
+                >
+                  {alertCount}
+                </span>
+              )}
             </button>
-          </div>
 
-          <button
-            type="button"
-            className={`pill-btn ${isAllTime ? "active" : ""}`}
-            aria-pressed={isAllTime}
-            onClick={() =>
-              onSelectMonth(isAllTime ? getCurrentMonthKey() : null)
-            }
-          >
-            All Time
-          </button>
+            <button
+              type="button"
+              className={`pill-nav-btn ${activeTab === "data" ? "active" : ""}`}
+              aria-current={activeTab === "data" ? "page" : undefined}
+              onClick={() => onTabChange("data")}
+            >
+              <ArrowLeftRight size={15} aria-hidden="true" />
+              <span>Import &amp; Export</span>
+            </button>
+          </nav>
+        )}
 
+        <div className="topbar-utilities">
           {currency && onCurrencyChange && (
             <label className="currency-select-wrap">
               <span className="sr-only">Display currency</span>
@@ -105,10 +130,25 @@ export default function HeaderBar({
             </label>
           )}
 
+          <button
+            type="button"
+            className="circle-icon-btn"
+            aria-label={
+              theme === "dark" ? "Switch to light theme" : "Switch to dark theme"
+            }
+            onClick={onToggleTheme}
+          >
+            {theme === "dark" ? (
+              <Sun size={17} aria-hidden="true" />
+            ) : (
+              <Moon size={17} aria-hidden="true" />
+            )}
+          </button>
+
           {onOpenAuth && (
             <button
               type="button"
-              className={`pill-btn account-pill ${isSignedIn ? "signed-in" : ""}`}
+              className={`account-pill-btn ${isSignedIn ? "signed-in" : ""}`}
               onClick={onOpenAuth}
             >
               {isSignedIn ? (
@@ -125,28 +165,70 @@ export default function HeaderBar({
                   </span>
                 )
               ) : (
-                <UserCircle2 size={16} aria-hidden="true" />
+                <UserCircle2 size={17} aria-hidden="true" />
               )}
               <span className="account-pill-label">
                 {accountLabel || "Account"}
               </span>
             </button>
           )}
+        </div>
+      </div>
+
+      <div className="welcome-hero-row">
+        <div className="welcome-copy">
+          <p className="welcome-eyebrow">
+            Take control of your finances with real-time insights
+          </p>
+          <h1 className="welcome-heading">
+            {firstName ? `Welcome Back, ${firstName}!` : "Welcome Back!"}
+          </h1>
+        </div>
+
+        <div className="welcome-actions">
+          <div className="month-nav" role="group" aria-label="Month navigation">
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label="Previous month"
+              onClick={() => onSelectMonth(shiftMonthKey(activeMonthForShift, -1))}
+            >
+              <ChevronLeft size={17} aria-hidden="true" />
+            </button>
+            <span className="month-label">
+              {isAllTime ? "All Time" : formatMonthLabel(monthKey)}
+            </span>
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label="Next month"
+              onClick={() => onSelectMonth(shiftMonthKey(activeMonthForShift, 1))}
+            >
+              <ChevronRight size={17} aria-hidden="true" />
+            </button>
+          </div>
 
           <button
             type="button"
-            className="icon-btn theme-toggle-btn"
-            aria-label={
-              theme === "dark" ? "Switch to light theme" : "Switch to dark theme"
+            className={`pill-btn ${isAllTime ? "active" : ""}`}
+            aria-pressed={isAllTime}
+            onClick={() =>
+              onSelectMonth(isAllTime ? getCurrentMonthKey() : null)
             }
-            onClick={onToggleTheme}
           >
-            {theme === "dark" ? (
-              <Sun size={18} aria-hidden="true" />
-            ) : (
-              <Moon size={18} aria-hidden="true" />
-            )}
+            All Time
           </button>
+
+          {onExportReport && (
+            <button
+              type="button"
+              className="cta-pill-btn"
+              onClick={onExportReport}
+            >
+              <Download size={15} aria-hidden="true" />
+              <span>Export Report</span>
+            </button>
+          )}
         </div>
       </div>
     </header>

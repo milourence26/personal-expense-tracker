@@ -1,4 +1,4 @@
-export default function BrandLogo({ size = 42 }) {
+export default function BrandLogo({ size = 40 }) {
   return (
     <svg
       width={size}
@@ -17,8 +17,8 @@ export default function BrandLogo({ size = 42 }) {
           y2="60"
           gradientUnits="userSpaceOnUse"
         >
-          <stop offset="0%" stopColor="#2563EB" />
-          <stop offset="100%" stopColor="#1E3A8A" />
+          <stop offset="0%" stopColor="#174E3E" />
+          <stop offset="100%" stopColor="#0B251E" />
         </linearGradient>
         <linearGradient
           id="pet-logo-pulse"
@@ -28,8 +28,8 @@ export default function BrandLogo({ size = 42 }) {
           y2="20"
           gradientUnits="userSpaceOnUse"
         >
-          <stop offset="0%" stopColor="#6EE7B7" />
-          <stop offset="100%" stopColor="#34D399" />
+          <stop offset="0%" stopColor="#F2C88B" />
+          <stop offset="100%" stopColor="#6EE7B7" />
         </linearGradient>
       </defs>
       <rect x="4" y="4" width="56" height="56" rx="16" fill="url(#pet-logo-bg)" />
@@ -40,13 +40,13 @@ export default function BrandLogo({ size = 42 }) {
         height="27"
         rx="7"
         stroke="#FFFFFF"
-        strokeWidth="2.8"
-        fill="rgba(255,255,255,0.09)"
+        strokeWidth="2.7"
+        fill="rgba(255,255,255,0.08)"
       />
       <path
         d="M19 19V16.5C19 14.567 20.567 13 22.5 13H41.5C43.433 13 45 14.567 45 16.5V19"
-        stroke="#93C5FD"
-        strokeWidth="2.6"
+        stroke="#D8C3A5"
+        strokeWidth="2.5"
         strokeLinecap="round"
       />
       <path
@@ -56,7 +56,7 @@ export default function BrandLogo({ size = 42 }) {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <circle cx="42.5" cy="25.5" r="3.2" fill="#34D399" />
+      <circle cx="42.5" cy="25.5" r="3.2" fill="#F2C88B" />
     </svg>
   );
 }

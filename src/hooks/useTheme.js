@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-const STORAGE_KEY = "expense-tracker-theme";
+const STORAGE_KEY = "expense-tracker-theme-v2";
 
 function getInitialTheme() {
   try {
@@ -11,7 +11,7 @@ function getInitialTheme() {
   } catch {
     // Ignore storage access failures.
   }
-  return "dark";
+  return "light";
 }
 
 export function useTheme() {

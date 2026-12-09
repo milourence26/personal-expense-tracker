@@ -46,6 +46,7 @@ export default function TransactionForm({
   defaultDate,
   onSubmit,
   onCancelEdit,
+  quickActionRequest,
 }) {
   const [form, setForm] = useState(() =>
     createInitialForm(editingTransaction, defaultDate),
@@ -86,6 +87,22 @@ export default function TransactionForm({
       return { ...prev, date: defaultDate };
     });
   }, [defaultDate, editingTransaction]);
+
+  useEffect(() => {
+    if (!quickActionRequest?.nonce || editingTransaction) return;
+    const targetType =
+      quickActionRequest.type === "income" ? "income" : "expense";
+    setForm((prev) => ({
+      ...prev,
+      type: targetType,
+      categoryId: getDefaultCategoryId(targetType),
+    }));
+    sectionRef.current?.scrollIntoView?.({
+      behavior: "smooth",
+      block: "nearest",
+    });
+    amountInputRef.current?.focus();
+  }, [quickActionRequest, editingTransaction]);
 
   useEffect(() => {
     if (errorTriggerCount > 0 && errorSummaryRef.current) {

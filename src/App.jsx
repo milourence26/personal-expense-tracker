@@ -1,15 +1,11 @@
 import { useMemo, useState } from "react";
-import {
-  ArrowLeftRight,
-  Cloud,
-  LayoutDashboard,
-  PiggyBank,
-  Sparkles,
-  X,
-} from "lucide-react";
+import { Cloud, Sparkles, X } from "lucide-react";
 import HeaderBar from "./components/HeaderBar.jsx";
 import SummaryCards from "./components/SummaryCards.jsx";
-import ChartsPanel from "./components/ChartsPanel.jsx";
+import {
+  CashFlowHeroCard,
+  CategoryBreakdownCard,
+} from "./components/ChartsPanel.jsx";
 import TransactionForm from "./components/TransactionForm.jsx";
 import TransactionList from "./components/TransactionList.jsx";
 import BudgetsPanel from "./components/BudgetsPanel.jsx";
@@ -86,6 +82,7 @@ export default function App({ repo, initialMonthKey } = {}) {
   const [activeTab, setActiveTab] = useState("overview");
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [syncNudgeDismissed, setSyncNudgeDismissed] = useState(false);
+  const [quickActionRequest, setQuickActionRequest] = useState(null);
   const isSignedInAccount = Boolean(auth.user && !auth.user.isAnonymous);
   const showCloudSignInNudge =
     auth.isFirebase && !isSignedInAccount && !syncNudgeDismissed;
@@ -257,6 +254,12 @@ export default function App({ repo, initialMonthKey } = {}) {
     );
   };
 
+  const handleQuickAction = (type) => {
+    setEditingTransaction(null);
+    setActiveTab("overview");
+    setQuickActionRequest({ type, nonce: Date.now() });
+  };
+
   return (
     <div className="app-shell">
       <HeaderBar
@@ -271,10 +274,18 @@ export default function App({ repo, initialMonthKey } = {}) {
         accountPhotoUrl={auth.user?.photoURL ?? ""}
         isSignedIn={isSignedInAccount}
         onOpenAuth={() => setAuthModalOpen(true)}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        alertCount={alertCount}
+        onExportReport={handleExportVisible}
       />
 
       {showCloudSignInNudge && (
-        <div className="sync-nudge-banner" role="region" aria-label="Cloud sign-in prompt">
+        <div
+          className="sync-nudge-banner"
+          role="region"
+          aria-label="Cloud sign-in prompt"
+        >
           <div className="sync-nudge-copy">
             <span className="sync-nudge-icon" aria-hidden="true">
               <Cloud size={16} />
@@ -303,43 +314,6 @@ export default function App({ repo, initialMonthKey } = {}) {
           </div>
         </div>
       )}
-
-      <nav className="app-tabs" aria-label="Workspace sections">
-        <button
-          type="button"
-          className={`app-tab-btn ${activeTab === "overview" ? "active" : ""}`}
-          aria-current={activeTab === "overview" ? "page" : undefined}
-          onClick={() => setActiveTab("overview")}
-        >
-          <LayoutDashboard size={16} aria-hidden="true" />
-          <span>Overview</span>
-        </button>
-
-        <button
-          type="button"
-          className={`app-tab-btn ${activeTab === "automation" ? "active" : ""}`}
-          aria-current={activeTab === "automation" ? "page" : undefined}
-          onClick={() => setActiveTab("automation")}
-        >
-          <PiggyBank size={16} aria-hidden="true" />
-          <span>Budgets &amp; Automation</span>
-          {alertCount > 0 && (
-            <span className="tab-badge" aria-label={`${alertCount} items need attention`}>
-              {alertCount}
-            </span>
-          )}
-        </button>
-
-        <button
-          type="button"
-          className={`app-tab-btn ${activeTab === "data" ? "active" : ""}`}
-          aria-current={activeTab === "data" ? "page" : undefined}
-          onClick={() => setActiveTab("data")}
-        >
-          <ArrowLeftRight size={16} aria-hidden="true" />
-          <span>Import &amp; Export</span>
-        </button>
-      </nav>
 
       {error && (
         <div className="app-error-banner" role="alert">
@@ -372,30 +346,32 @@ export default function App({ repo, initialMonthKey } = {}) {
               </div>
             )}
 
-            <SummaryCards
-              summary={summary}
-              periodLabel={periodLabel}
-              deltas={deltas}
-              currency={currency}
-            />
-
-            <ChartsPanel
-              monthlySeries={monthlySeries}
-              categoryBreakdown={categoryBreakdown}
-              dailySeries={dailySeries}
-              theme={theme}
-              periodLabel={periodLabel}
-              currency={currency}
-            />
-
-            <div className="workspace-grid">
-              <TransactionForm
-                editingTransaction={editingTransaction}
-                defaultDate={defaultDate}
-                onSubmit={handleFormSubmit}
-                onCancelEdit={() => setEditingTransaction(null)}
+            <section
+              className="hero-bento-grid"
+              aria-label="Financial overview and balance"
+            >
+              <CashFlowHeroCard
+                monthlySeries={monthlySeries}
+                dailySeries={dailySeries}
+                periodLabel={periodLabel}
+                currency={currency}
+                summary={summary}
+                deltas={deltas}
               />
 
+              <SummaryCards
+                summary={summary}
+                periodLabel={periodLabel}
+                deltas={deltas}
+                currency={currency}
+                onQuickAction={handleQuickAction}
+              />
+            </section>
+
+            <section
+              className="workspace-bento-grid"
+              aria-label="Transactions and category insights"
+            >
               {loading ? (
                 <section className="panel-card" aria-busy="true">
                   <p className="panel-subtitle">Loading transactions...</p>
@@ -411,6 +387,23 @@ export default function App({ repo, initialMonthKey } = {}) {
                   currency={currency}
                 />
               )}
+
+              <CategoryBreakdownCard
+                categoryBreakdown={categoryBreakdown}
+                theme={theme}
+                periodLabel={periodLabel}
+                currency={currency}
+              />
+            </section>
+
+            <div className="entry-form-wrap">
+              <TransactionForm
+                editingTransaction={editingTransaction}
+                defaultDate={defaultDate}
+                onSubmit={handleFormSubmit}
+                onCancelEdit={() => setEditingTransaction(null)}
+                quickActionRequest={quickActionRequest}
+              />
             </div>
           </>
         )}

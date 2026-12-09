@@ -77,15 +77,15 @@ describe("Polish: currency, categories, theme, and auth readiness", () => {
 
   it("persists theme toggle to localStorage and documentElement.dataset.theme", () => {
     const { result } = renderHook(() => useTheme());
-    expect(result.current.theme).toBe("dark");
-    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(result.current.theme).toBe("light");
+    expect(document.documentElement.dataset.theme).toBe("light");
 
     act(() => {
       result.current.toggleTheme();
     });
-    expect(result.current.theme).toBe("light");
-    expect(document.documentElement.dataset.theme).toBe("light");
-    expect(window.localStorage.getItem("expense-tracker-theme")).toBe("light");
+    expect(result.current.theme).toBe("dark");
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(window.localStorage.getItem("expense-tracker-theme-v2")).toBe("dark");
   });
 
   it("awaits auth.authStateReady before falling back to signInAnonymously", async () => {

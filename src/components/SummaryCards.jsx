@@ -1,7 +1,12 @@
-import { Percent, Scale, TrendingDown, TrendingUp } from "lucide-react";
+import {
+  ArrowDownRight,
+  ArrowUpDown,
+  ArrowUpRight,
+  Wallet,
+} from "lucide-react";
 import { formatCurrency } from "../config/currency.js";
 
-function DeltaBadge({ pct, previousLabel, invertGood = false }) {
+function DeltaChip({ pct, previousLabel, invertGood = false }) {
   if (pct === null || pct === undefined || !previousLabel) return null;
   const isUp = pct > 0;
   const isFlat = pct === 0;
@@ -14,10 +19,10 @@ function DeltaBadge({ pct, previousLabel, invertGood = false }) {
       : isUp
         ? "income"
         : "expense";
-  const arrow = isUp ? "↑" : pct < 0 ? "↓" : "→";
+  const arrow = isUp ? "↗" : pct < 0 ? "↘" : "→";
 
   return (
-    <span className={`kpi-delta ${tone}`}>
+    <span className={`hero-delta-chip ${tone}`}>
       {arrow} {Math.abs(pct)}% vs {previousLabel}
     </span>
   );
@@ -28,6 +33,7 @@ export default function SummaryCards({
   periodLabel,
   deltas,
   currency,
+  onQuickAction,
 }) {
   const { incomeCents, expenseCents, netCents, savingsRate, count } = summary;
   const formattedRate =
@@ -36,81 +42,89 @@ export default function SummaryCards({
       : `${savingsRate}%`;
 
   return (
-    <section className="summary-grid" aria-label="Monthly financial summary">
-      <article className="kpi-card kpi-income">
-        <div className="kpi-header">
-          <span>Total Income</span>
-          <span className="kpi-badge income" aria-hidden="true">
-            <TrendingUp size={16} />
-          </span>
+    <section
+      className="hero-gradient-card balance-hero-card"
+      aria-label="Monthly financial summary"
+    >
+      <div className="hero-card-top">
+        <div>
+          <span className="hero-card-eyebrow">Net Balance</span>
+          <p className="hero-big-figure">
+            {formatCurrency(netCents, { showSign: true, currencyCode: currency })}
+          </p>
         </div>
-        <p className="kpi-value income">
-          {formatCurrency(incomeCents, { currencyCode: currency })}
-        </p>
-        <p className="kpi-meta">
-          <span>{periodLabel}</span>
-          <DeltaBadge
-            pct={deltas?.incomeDeltaPct}
-            previousLabel={deltas?.previousLabel}
-          />
-        </p>
-      </article>
 
-      <article className="kpi-card kpi-expense">
-        <div className="kpi-header">
-          <span>Total Expenses</span>
-          <span className="kpi-badge expense" aria-hidden="true">
-            <TrendingDown size={16} />
+        <div className="hero-top-pills">
+          <span className="hero-glass-pill">
+            <span>Savings</span>
+            <strong data-testid="savings-rate-value">{formattedRate}</strong>
           </span>
         </div>
-        <p className="kpi-value expense">
-          {formatCurrency(expenseCents, { currencyCode: currency })}
-        </p>
-        <p className="kpi-meta">
-          <span>{periodLabel}</span>
-          <DeltaBadge
-            pct={deltas?.expenseDeltaPct}
-            previousLabel={deltas?.previousLabel}
-            invertGood
-          />
-        </p>
-      </article>
+      </div>
 
-      <article className="kpi-card kpi-balance">
-        <div className="kpi-header">
-          <span>Net Balance</span>
-          <span className="kpi-badge neutral" aria-hidden="true">
-            <Scale size={16} />
-          </span>
-        </div>
-        <p
-          className={`kpi-value ${
-            netCents > 0 ? "income" : netCents < 0 ? "expense" : ""
-          }`}
-        >
-          {formatCurrency(netCents, { showSign: true, currencyCode: currency })}
-        </p>
-        <p className="kpi-meta">
-          {count} {count === 1 ? "transaction" : "transactions"}
-        </p>
-      </article>
+      <div className="hero-meta-strip">
+        <span className="hero-glass-chip">
+          {periodLabel} · {count} {count === 1 ? "record" : "records"}
+        </span>
+        <DeltaChip
+          pct={deltas?.incomeDeltaPct}
+          previousLabel={deltas?.previousLabel}
+        />
+      </div>
 
-      <article className="kpi-card kpi-rate">
-        <div className="kpi-header">
-          <span>Savings Rate</span>
-          <span className="kpi-badge neutral" aria-hidden="true">
-            <Percent size={16} />
+      {onQuickAction && (
+        <div className="hero-action-row">
+          <button
+            type="button"
+            className="hero-white-pill"
+            onClick={() => onQuickAction("income")}
+          >
+            <ArrowUpRight size={16} aria-hidden="true" />
+            <span>Log Income</span>
+          </button>
+
+          <span className="hero-swap-dot" aria-hidden="true">
+            <ArrowUpDown size={15} />
           </span>
+
+          <button
+            type="button"
+            className="hero-white-pill"
+            onClick={() => onQuickAction("expense")}
+          >
+            <ArrowDownRight size={16} aria-hidden="true" />
+            <span>Log Expense</span>
+          </button>
         </div>
-        <p className="kpi-value" data-testid="savings-rate-value">
-          {formattedRate}
-        </p>
-        <p className="kpi-meta">
-          {savingsRate === null
-            ? "No income logged in period"
-            : "Share of income retained"}
-        </p>
-      </article>
+      )}
+
+      <div className="hero-mini-metrics">
+        <div className="hero-metric-box">
+          <span className="hero-metric-label">Total Income</span>
+          <p className="hero-metric-value">
+            {formatCurrency(incomeCents, { currencyCode: currency })}
+          </p>
+        </div>
+
+        <div className="hero-metric-box">
+          <span className="hero-metric-label">Total Expenses</span>
+          <p className="hero-metric-value">
+            {formatCurrency(expenseCents, { currencyCode: currency })}
+          </p>
+        </div>
+      </div>
+
+      <div className="wallet-stack-visual" aria-hidden="true">
+        <div className="wallet-stack-back wallet-stack-2" />
+        <div className="wallet-stack-back wallet-stack-1" />
+        <div className="wallet-stack-front">
+          <span className="wallet-stack-label">
+            <Wallet size={14} />
+            Cash · Bank · GCash · Card
+          </span>
+          <span className="wallet-stack-period">{periodLabel}</span>
+        </div>
+      </div>
     </section>
   );
 }
