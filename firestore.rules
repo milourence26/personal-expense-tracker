@@ -23,21 +23,40 @@ service cloud.firestore {
         && request.resource.data.amountCents <= 9999999999
         && request.resource.data.categoryId is string
         && request.resource.data.categoryId.size() > 0
+        && request.resource.data.categoryId.size() <= 40
         && request.resource.data.date is string
         && request.resource.data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
         && request.resource.data.description is string
         && request.resource.data.description.size() > 0
         && request.resource.data.description.size() <= 120
+        && (!('wallet' in request.resource.data)
+          || (request.resource.data.wallet is string
+            && request.resource.data.wallet.size() <= 40))
+        && (!('recurringKey' in request.resource.data)
+          || (request.resource.data.recurringKey is string
+            && request.resource.data.recurringKey.size() <= 80))
         && (!('note' in request.resource.data)
           || (request.resource.data.note is string
             && request.resource.data.note.size() <= 300));
       allow delete: if request.auth != null && request.auth.uid == userId;
     }
 
-    match /users/{userId}/settings/{docId} {
-      allow read, write: if request.auth != null
+    match /users/{userId}/settings/budgets {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if request.auth != null
         && request.auth.uid == userId
-        && docId in ['budgets', 'recurring'];
+        && request.resource.data.keys().hasOnly(['limits', 'updatedAt'])
+        && request.resource.data.limits is map
+        && request.resource.data.limits.size() <= 50;
+    }
+
+    match /users/{userId}/settings/recurring {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['rules', 'updatedAt'])
+        && request.resource.data.rules is list
+        && request.resource.data.rules.size() <= 100;
     }
   }
 }
