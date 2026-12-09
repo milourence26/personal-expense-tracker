@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeftRight,
+  ArrowUp,
   CheckCircle2,
   Cloud,
   Eye,
@@ -115,6 +116,7 @@ export default function App({ repo, initialMonthKey } = {}) {
   const [helpModalOpen, setHelpModalOpen] = useState(false);
   const [txModalOpen, setTxModalOpen] = useState(false);
   const [txModalType, setTxModalType] = useState("expense");
+  const [showBackToTop, setShowBackToTop] = useState(false);
   const [autoPostNotice, setAutoPostNotice] = useState("");
   const autoPostedKeysRef = useRef(new Set());
   const [quickStartDismissed, setQuickStartDismissed] = useState(() => {
@@ -165,6 +167,25 @@ export default function App({ repo, initialMonthKey } = {}) {
     sortBy: "newest",
   });
   const [editingTransaction, setEditingTransaction] = useState(null);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setShowBackToTop(window.scrollY > 220);
+    };
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  const handleScrollToTop = () => {
+    const prefersReducedMotion =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo?.({
+      top: 0,
+      behavior: prefersReducedMotion ? "auto" : "smooth",
+    });
+  };
 
   // Automatic due-date recurring posting engine (real data only).
   useEffect(() => {
@@ -525,6 +546,9 @@ export default function App({ repo, initialMonthKey } = {}) {
           activeTab={activeTab}
           onExportReport={handleExportVisible}
           onOpenHelp={() => setHelpModalOpen(true)}
+          samplePreviewActive={samplePreviewActive}
+          onEnterSamplePreview={handleEnterSamplePreview}
+          onExitSamplePreview={handleExitSamplePreview}
         />
 
         {samplePreviewActive && (
@@ -798,6 +822,18 @@ export default function App({ repo, initialMonthKey } = {}) {
           <span>Data</span>
         </button>
       </nav>
+
+      {showBackToTop && (
+        <button
+          type="button"
+          className="back-to-top-btn"
+          aria-label="Back to top"
+          title="Back to top"
+          onClick={handleScrollToTop}
+        >
+          <ArrowUp size={18} aria-hidden="true" />
+        </button>
+      )}
 
       <TransactionModal
         open={txModalOpen}

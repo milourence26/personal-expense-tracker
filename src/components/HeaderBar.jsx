@@ -2,8 +2,10 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
+  Eye,
   HelpCircle,
   Moon,
+  RotateCcw,
   Sun,
   UserCircle2,
 } from "lucide-react";
@@ -55,6 +57,9 @@ export default function HeaderBar({
   onExportReport,
   onOpenHelp,
   hasSidebar = false,
+  samplePreviewActive = false,
+  onEnterSamplePreview,
+  onExitSamplePreview,
 }) {
   const isAllTime = monthKey === null;
   const activeMonthForShift = monthKey ?? getCurrentMonthKey();
@@ -139,6 +144,34 @@ export default function HeaderBar({
         </div>
 
         <div className="topbar-utility-group">
+          {hasSidebar && (onEnterSamplePreview || onExitSamplePreview) && (
+            <button
+              type="button"
+              className={`circle-icon-btn mobile-only-sample-btn ${samplePreviewActive ? "sample-active" : ""}`}
+              aria-label={
+                samplePreviewActive
+                  ? "Exit sample preview mode"
+                  : "Preview with sample data"
+              }
+              title={
+                samplePreviewActive
+                  ? "Back to Real Data"
+                  : "Preview with Sample Data"
+              }
+              onClick={
+                samplePreviewActive
+                  ? onExitSamplePreview
+                  : onEnterSamplePreview
+              }
+            >
+              {samplePreviewActive ? (
+                <RotateCcw size={16} aria-hidden="true" />
+              ) : (
+                <Eye size={16} aria-hidden="true" />
+              )}
+            </button>
+          )}
+
           {onOpenHelp && (
             <button
               type="button"
