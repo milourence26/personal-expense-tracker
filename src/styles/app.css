@@ -1079,16 +1079,145 @@ code {
   gap: var(--space-2);
 }
 
-/* Transaction List */
-.filter-bar {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+/* Transaction List — Compact Search + Icon Filter Popover */
+.tx-toolbar {
+  display: flex;
+  align-items: center;
   gap: 8px;
-  margin-bottom: var(--space-4);
+  margin-bottom: var(--space-3);
 }
 
-.filter-bar > input[type="search"] {
-  grid-column: 1 / -1;
+.tx-search-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+.tx-search-input {
+  padding-right: 38px;
+}
+
+.filter-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-muted);
+  color: var(--color-text);
+  font-size: 0.84375rem;
+  font-weight: 600;
+  flex-shrink: 0;
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.filter-icon-btn:hover {
+  background: var(--color-surface-elevated);
+}
+
+.filter-icon-btn.active {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.filter-count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.22);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.filter-popover {
+  margin-bottom: var(--space-3);
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-highlight);
+  border: 1px solid var(--color-border-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.filter-popover-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.filter-popover-footer {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.filter-reset-link {
+  border: none;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 0.78125rem;
+  font-weight: 600;
+  padding: 2px 4px;
+  text-decoration: underline;
+}
+
+.filter-reset-link:hover {
+  color: var(--color-text);
+}
+
+.active-filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: var(--space-3);
+}
+
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-muted);
+  color: var(--color-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.filter-chip:hover {
+  background: var(--color-surface-elevated);
+}
+
+/* Transaction Modal */
+.tx-modal-card {
+  max-width: 500px;
+  max-height: min(90vh, 760px);
+  overflow-y: auto;
+}
+
+.tx-modal-close {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  z-index: 2;
+}
+
+.tx-form-embedded .panel-header {
+  padding-right: 36px;
 }
 
 .tx-list {
@@ -2180,10 +2309,18 @@ code {
   }
 
   .inline-form-grid,
-  .filter-bar,
+  .filter-popover-row,
   .form-row-2,
   .help-guide-grid {
     grid-template-columns: 1fr;
+  }
+
+  .filter-btn-text {
+    display: none;
+  }
+
+  .filter-icon-btn {
+    padding: 0 12px;
   }
 
   .tx-row {

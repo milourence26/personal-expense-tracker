@@ -159,9 +159,7 @@ export default function DataTransferPanel({
               <h2 className="panel-title" id="export-heading">
                 Export CSV Backup
               </h2>
-              <p className="panel-subtitle">
-                Formula-safe spreadsheet export for reports and backups
-              </p>
+              <p className="panel-subtitle">Spreadsheet export</p>
             </div>
           </div>
 
@@ -206,9 +204,7 @@ export default function DataTransferPanel({
               <h2 className="panel-title" id="import-heading">
                 Import CSV Statement
               </h2>
-              <p className="panel-subtitle">
-                Validates every row before adding to your records
-              </p>
+              <p className="panel-subtitle">Upload &amp; validate CSV</p>
             </div>
             <button
               type="button"
@@ -282,10 +278,7 @@ export default function DataTransferPanel({
             <h2 className="panel-title" id="workspace-tools-heading">
               Workspace Backup &amp; Management
             </h2>
-            <p className="panel-subtitle">
-              Back up all transactions, budgets, and recurring rules as JSON, or
-              reset your workspace
-            </p>
+            <p className="panel-subtitle">JSON backup, sample preview &amp; reset</p>
           </div>
         </div>
 

@@ -191,9 +191,6 @@ export default function HeaderBar({
 
       <div className="welcome-hero-row">
         <div className="welcome-copy">
-          <p className="welcome-eyebrow">
-            Take control of your finances with real-time insights
-          </p>
           <h1 className="welcome-heading">
             {firstName ? `Welcome Back, ${firstName}!` : "Welcome Back!"}
           </h1>

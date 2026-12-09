@@ -165,6 +165,7 @@ describe("Polish: focus management, charts reduced-motion, and demo reset", () =
       />,
     );
 
+    await user.click(screen.getByRole("button", { name: /toggle filters/i }));
     await user.selectOptions(screen.getByLabelText(/filter by type/i), "expense");
     expect(onFiltersChange).toHaveBeenCalledWith({
       type: "expense",
@@ -217,7 +218,7 @@ describe("Polish: focus management, charts reduced-motion, and demo reset", () =
     }
   });
 
-  it("exits edit mode cleanly when Clear All Data is confirmed", async () => {
+  it("closes edit modal cleanly when cancelled and opens fresh Add Transaction on Log Income", async () => {
     const user = userEvent.setup();
     const repo = createLocalTransactionRepo(
       createMemoryStorage(),
@@ -232,20 +233,20 @@ describe("Polish: focus management, charts reduced-motion, and demo reset", () =
       screen.getByRole("button", { name: /edit apartment rent/i }),
     );
     expect(
-      screen.getByRole("heading", { name: /edit transaction/i }),
+      screen.getByRole("dialog", { name: /edit transaction/i }),
     ).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /import & export/i }));
-    await user.click(
-      await screen.findByRole("button", { name: /clear all data/i }),
-    );
-    await user.click(
-      screen.getByRole("button", { name: /confirm clear all/i }),
-    );
-    await user.click(screen.getByRole("button", { name: /^overview$/i }));
-
+    await user.click(screen.getByRole("button", { name: /^cancel$/i }));
     expect(
-      screen.getByRole("heading", { name: /add transaction/i }),
+      screen.queryByRole("dialog", { name: /edit transaction/i }),
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /log income/i }));
+    expect(
+      screen.getByRole("dialog", { name: /add transaction/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /^add income$/i }),
     ).toBeInTheDocument();
   });
 });

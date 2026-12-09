@@ -71,7 +71,8 @@ describe("Personal Expense Tracker v2 features", () => {
     await user.click(screen.getByRole("button", { name: /^daily$/i }));
     expect(screen.getByTestId("v2-line-chart")).toBeInTheDocument();
 
-    // Smart auto-categorization suggestion while typing description
+    // Open Transaction Modal via Log Expense and test smart auto-categorization
+    await user.click(screen.getByRole("button", { name: /log expense/i }));
     await user.type(screen.getByLabelText(/^description$/i), "Grab ride home");
     const applyBtn = screen.getByRole("button", {
       name: /suggested category: transportation/i,

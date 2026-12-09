@@ -11,11 +11,14 @@ import {
   Laptop,
   Pencil,
   PlusCircle,
+  Search,
   ShoppingBag,
+  SlidersHorizontal,
   Tag,
   Trash2,
   TrendingUp,
   Utensils,
+  X,
   Zap,
 } from "lucide-react";
 import { CATEGORIES, getCategoryById } from "../domain/categories.js";
@@ -38,6 +41,12 @@ const ICON_COMPONENTS = {
   Tag,
 };
 
+const SORT_LABELS = {
+  newest: "Newest",
+  "amount-desc": "Highest",
+  "amount-asc": "Lowest",
+};
+
 function CategoryIcon({ name }) {
   const Icon = ICON_COMPONENTS[name] ?? Tag;
   return <Icon size={18} aria-hidden="true" />;
@@ -52,6 +61,7 @@ export default function TransactionList({
   onExportCsv,
   currency,
 }) {
+  const [filterOpen, setFilterOpen] = useState(false);
   const [confirmingId, setConfirmingId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
   const [deleteError, setDeleteError] = useState("");
@@ -72,6 +82,22 @@ export default function TransactionList({
       ? CATEGORIES
       : CATEGORIES.filter((cat) => cat.type === filters.type);
 
+  const activeFilterCount =
+    (filters.type !== "all" ? 1 : 0) +
+    (filters.categoryId !== "all" ? 1 : 0) +
+    ((filters.sortBy ?? "newest") !== "newest" ? 1 : 0);
+
+  const hasAnyFilter = activeFilterCount > 0 || Boolean(filters.query?.trim());
+
+  const resetAllFilters = () => {
+    onFiltersChange({
+      type: "all",
+      categoryId: "all",
+      query: "",
+      sortBy: "newest",
+    });
+  };
+
   const handleConfirmDelete = async (id) => {
     setDeleteError("");
     setDeletingId(id);
@@ -86,6 +112,11 @@ export default function TransactionList({
       setDeletingId(null);
     }
   };
+
+  const activeCategoryLabel =
+    filters.categoryId !== "all"
+      ? (getCategoryById(filters.categoryId)?.label ?? filters.categoryId)
+      : null;
 
   return (
     <section className="panel-card" aria-labelledby="tx-history-heading">
@@ -103,7 +134,7 @@ export default function TransactionList({
         {onExportCsv && transactions.length > 0 && (
           <button
             type="button"
-            className="btn-secondary"
+            className="btn-secondary btn-compact"
             onClick={onExportCsv}
           >
             <Download size={14} aria-hidden="true" />
@@ -122,84 +153,192 @@ export default function TransactionList({
         </div>
       )}
 
-      <div className="filter-bar">
-        <label className="sr-only" htmlFor="tx-filter-search">
-          Search transactions
-        </label>
-        <input
-          id="tx-filter-search"
-          type="search"
-          className="field-input"
-          placeholder="Search description, wallet, category, or note..."
-          value={filters.query}
-          onChange={(e) =>
-            onFiltersChange({ ...filters, query: e.target.value })
-          }
-        />
+      <div className="tx-toolbar">
+        <div className="tx-search-wrap">
+          <Search
+            size={16}
+            className="input-leading-icon"
+            aria-hidden="true"
+          />
+          <label className="sr-only" htmlFor="tx-filter-search">
+            Search transactions
+          </label>
+          <input
+            id="tx-filter-search"
+            type="search"
+            className="field-input has-leading-icon tx-search-input"
+            placeholder="Search transactions..."
+            value={filters.query}
+            onChange={(e) =>
+              onFiltersChange({ ...filters, query: e.target.value })
+            }
+          />
+          {filters.query && (
+            <button
+              type="button"
+              className="input-action-btn"
+              aria-label="Clear search"
+              onClick={() => onFiltersChange({ ...filters, query: "" })}
+            >
+              <X size={15} aria-hidden="true" />
+            </button>
+          )}
+        </div>
 
-        <label className="sr-only" htmlFor="tx-filter-type">
-          Filter by type
-        </label>
-        <select
-          id="tx-filter-type"
-          className="field-select"
-          value={filters.type}
-          onChange={(e) =>
-            onFiltersChange({
-              ...filters,
-              type: e.target.value,
-              categoryId: "all",
-            })
-          }
+        <button
+          type="button"
+          className={`filter-icon-btn ${filterOpen || activeFilterCount > 0 ? "active" : ""}`}
+          aria-label="Toggle filters"
+          aria-expanded={filterOpen}
+          onClick={() => setFilterOpen((prev) => !prev)}
         >
-          <option value="all">All Types</option>
-          <option value="expense">Expenses</option>
-          <option value="income">Income</option>
-        </select>
-
-        <label className="sr-only" htmlFor="tx-filter-category">
-          Filter by category
-        </label>
-        <select
-          id="tx-filter-category"
-          className="field-select"
-          value={filters.categoryId}
-          onChange={(e) =>
-            onFiltersChange({ ...filters, categoryId: e.target.value })
-          }
-        >
-          <option value="all">All Categories</option>
-          {availableCategories.map((cat) => (
-            <option key={cat.id} value={cat.id}>
-              {cat.label}
-            </option>
-          ))}
-        </select>
-
-        <label className="sr-only" htmlFor="tx-filter-sort">
-          Sort transactions
-        </label>
-        <select
-          id="tx-filter-sort"
-          className="field-select"
-          value={filters.sortBy ?? "newest"}
-          onChange={(e) =>
-            onFiltersChange({ ...filters, sortBy: e.target.value })
-          }
-        >
-          <option value="newest">Newest first</option>
-          <option value="amount-desc">Highest amount</option>
-          <option value="amount-asc">Lowest amount</option>
-        </select>
+          <SlidersHorizontal size={16} aria-hidden="true" />
+          <span className="filter-btn-text">Filter</span>
+          {activeFilterCount > 0 && (
+            <span className="filter-count-badge">{activeFilterCount}</span>
+          )}
+        </button>
       </div>
+
+      {filterOpen && (
+        <div className="filter-popover" role="region" aria-label="Transaction filters">
+          <div className="filter-popover-row">
+            <div className="field-group">
+              <label className="field-label" htmlFor="tx-filter-type">
+                Type
+              </label>
+              <select
+                id="tx-filter-type"
+                aria-label="Filter by type"
+                className="field-select"
+                value={filters.type}
+                onChange={(e) =>
+                  onFiltersChange({
+                    ...filters,
+                    type: e.target.value,
+                    categoryId: "all",
+                  })
+                }
+              >
+                <option value="all">All Types</option>
+                <option value="expense">Expenses</option>
+                <option value="income">Income</option>
+              </select>
+            </div>
+
+            <div className="field-group">
+              <label className="field-label" htmlFor="tx-filter-category">
+                Category
+              </label>
+              <select
+                id="tx-filter-category"
+                aria-label="Filter by category"
+                className="field-select"
+                value={filters.categoryId}
+                onChange={(e) =>
+                  onFiltersChange({ ...filters, categoryId: e.target.value })
+                }
+              >
+                <option value="all">All Categories</option>
+                {availableCategories.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="field-group">
+              <label className="field-label" htmlFor="tx-filter-sort">
+                Sort
+              </label>
+              <select
+                id="tx-filter-sort"
+                aria-label="Sort transactions"
+                className="field-select"
+                value={filters.sortBy ?? "newest"}
+                onChange={(e) =>
+                  onFiltersChange({ ...filters, sortBy: e.target.value })
+                }
+              >
+                <option value="newest">Newest</option>
+                <option value="amount-desc">Highest</option>
+                <option value="amount-asc">Lowest</option>
+              </select>
+            </div>
+          </div>
+
+          {hasAnyFilter && (
+            <div className="filter-popover-footer">
+              <button
+                type="button"
+                className="filter-reset-link"
+                onClick={resetAllFilters}
+              >
+                Reset filters
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {!filterOpen && activeFilterCount > 0 && (
+        <div className="active-filter-chips" aria-label="Active filters">
+          {filters.type !== "all" && (
+            <button
+              type="button"
+              className="filter-chip"
+              onClick={() =>
+                onFiltersChange({ ...filters, type: "all", categoryId: "all" })
+              }
+            >
+              <span>{filters.type === "income" ? "Income" : "Expenses"}</span>
+              <X size={12} aria-hidden="true" />
+            </button>
+          )}
+          {activeCategoryLabel && (
+            <button
+              type="button"
+              className="filter-chip"
+              onClick={() =>
+                onFiltersChange({ ...filters, categoryId: "all" })
+              }
+            >
+              <span>{activeCategoryLabel}</span>
+              <X size={12} aria-hidden="true" />
+            </button>
+          )}
+          {(filters.sortBy ?? "newest") !== "newest" && (
+            <button
+              type="button"
+              className="filter-chip"
+              onClick={() =>
+                onFiltersChange({ ...filters, sortBy: "newest" })
+              }
+            >
+              <span>Sort: {SORT_LABELS[filters.sortBy] ?? filters.sortBy}</span>
+              <X size={12} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      )}
 
       {transactions.length === 0 ? (
         <div className="empty-state">
           <strong>No transactions found</strong>
-          <p>
-            Add a new income or expense record, or adjust your month and filter
-            selections.
-          </p>
+          {hasAnyFilter ? (
+            <div style={{ marginTop: "10px" }}>
+              <button
+                type="button"
+                className="btn-secondary btn-compact"
+                onClick={resetAllFilters}
+              >
+                Reset filters
+              </button>
+            </div>
+          ) : (
+            <p>Tap Log Income or Log Expense to add one.</p>
+          )}
         </div>
       ) : (
         <ul className="tx-list">

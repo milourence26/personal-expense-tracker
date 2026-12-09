@@ -23,10 +23,19 @@ export default function QuickStartCard({
     >
       <div className="quickstart-top">
         <div className="quickstart-title-group">
-          <span className="quickstart-badge">New Workspace</span>
           <h2 className="quickstart-title" id="quickstart-heading">
-            Quick Start — Set up your tracker in 3 simple steps
+            Quick Start
           </h2>
+          {onLoadSample && (
+            <button
+              type="button"
+              className="quickstart-sample-link"
+              onClick={onLoadSample}
+            >
+              <Sparkles size={13} aria-hidden="true" />
+              <span>Preview Sample Data</span>
+            </button>
+          )}
         </div>
 
         <div className="quickstart-header-actions">
@@ -36,7 +45,7 @@ export default function QuickStartCard({
             onClick={onOpenHelp}
           >
             <HelpCircle size={14} aria-hidden="true" />
-            <span>Full Guide</span>
+            <span>Guide</span>
           </button>
           <button
             type="button"
@@ -59,8 +68,8 @@ export default function QuickStartCard({
             <PlusCircle size={18} />
           </span>
           <span className="quickstart-step-copy">
-            <strong>1. Log your first entry</strong>
-            <span>Add an income or expense to light up your charts</span>
+            <strong>1. Log Entry</strong>
+            <span>Income or expense</span>
           </span>
         </button>
 
@@ -73,8 +82,8 @@ export default function QuickStartCard({
             <PiggyBank size={18} />
           </span>
           <span className="quickstart-step-copy">
-            <strong>2. Set a monthly budget</strong>
-            <span>Get automatic warnings at 80% and 100% spend</span>
+            <strong>2. Set Budgets</strong>
+            <span>Monthly limits &amp; alerts</span>
           </span>
         </button>
 
@@ -87,31 +96,11 @@ export default function QuickStartCard({
             <Cloud size={18} />
           </span>
           <span className="quickstart-step-copy">
-            <strong>
-              {isSignedIn ? "3. Cloud Sync connected" : "3. Sign in for Cloud Sync"}
-            </strong>
-            <span>
-              {isSignedIn
-                ? "Your records sync across phone and laptop"
-                : "Optional Google or Email login for multi-device sync"}
-            </span>
+            <strong>{isSignedIn ? "3. Synced" : "3. Cloud Sync"}</strong>
+            <span>{isSignedIn ? "Connected" : "Google or Email"}</span>
           </span>
         </button>
       </div>
-
-      {onLoadSample && (
-        <div className="quickstart-footer">
-          <span>Just exploring from my portfolio?</span>
-          <button
-            type="button"
-            className="quickstart-sample-link"
-            onClick={onLoadSample}
-          >
-            <Sparkles size={14} aria-hidden="true" />
-            <span>Preview with sample data</span>
-          </button>
-        </div>
-      )}
     </section>
   );
 }

@@ -219,7 +219,6 @@ export function CashFlowHeroCard({
         !hasDailyData ? (
           <div className="hero-empty-state">
             <strong>No daily expenses in {periodLabel}</strong>
-            <p>Add an expense in this month to view the daily spending trend.</p>
           </div>
         ) : (
           <div className="chart-canvas-wrap hero-chart-wrap">
@@ -233,9 +232,6 @@ export function CashFlowHeroCard({
       ) : !hasCashFlowData ? (
         <div className="hero-empty-state">
           <strong>No cash flow data in this 6-month window</strong>
-          <p>
-            Add income or expense records to visualize monthly cash flow trends.
-          </p>
         </div>
       ) : (
         <>
@@ -343,10 +339,6 @@ export function CategoryBreakdownCard({
       {categoryBreakdown.length === 0 ? (
         <div className="empty-state">
           <strong>No expense data for this period</strong>
-          <p>
-            Log an expense transaction in this month to see your category
-            breakdown tiles and chart.
-          </p>
         </div>
       ) : (
         <div className="category-bento-body">

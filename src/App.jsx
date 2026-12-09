@@ -6,8 +6,8 @@ import {
   CashFlowHeroCard,
   CategoryBreakdownCard,
 } from "./components/ChartsPanel.jsx";
-import TransactionForm from "./components/TransactionForm.jsx";
 import TransactionList from "./components/TransactionList.jsx";
+import TransactionModal from "./components/TransactionModal.jsx";
 import QuickStartCard from "./components/QuickStartCard.jsx";
 import { useTheme } from "./hooks/useTheme.js";
 import { useCurrency } from "./hooks/useCurrency.js";
@@ -102,6 +102,8 @@ export default function App({ repo, initialMonthKey } = {}) {
   const [activeTab, setActiveTab] = useState("overview");
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [helpModalOpen, setHelpModalOpen] = useState(false);
+  const [txModalOpen, setTxModalOpen] = useState(false);
+  const [txModalType, setTxModalType] = useState("expense");
   const [autoPostNotice, setAutoPostNotice] = useState("");
   const autoPostedKeysRef = useRef(new Set());
   const [quickStartDismissed, setQuickStartDismissed] = useState(() => {
@@ -116,7 +118,6 @@ export default function App({ repo, initialMonthKey } = {}) {
     }
   });
   const [syncNudgeDismissed, setSyncNudgeDismissed] = useState(false);
-  const [quickActionRequest, setQuickActionRequest] = useState(null);
   const isSignedInAccount = Boolean(auth.user && !auth.user.isAnonymous);
   const showCloudSignInNudge =
     auth.isFirebase && !isSignedInAccount && !syncNudgeDismissed;
@@ -465,8 +466,19 @@ export default function App({ repo, initialMonthKey } = {}) {
 
   const handleQuickAction = (type) => {
     setEditingTransaction(null);
-    setActiveTab("overview");
-    setQuickActionRequest({ type, nonce: Date.now() });
+    setTxModalType(type === "income" ? "income" : "expense");
+    setTxModalOpen(true);
+  };
+
+  const handleEditTransaction = (tx) => {
+    setEditingTransaction(tx);
+    setTxModalType(tx.type === "income" ? "income" : "expense");
+    setTxModalOpen(true);
+  };
+
+  const handleCloseTxModal = () => {
+    setTxModalOpen(false);
+    setEditingTransaction(null);
   };
 
   return (
@@ -501,8 +513,7 @@ export default function App({ repo, initialMonthKey } = {}) {
               <Eye size={16} />
             </span>
             <span>
-              <strong>Sample Preview Mode:</strong> Exploring example data — your
-              real records are safe and untouched.
+              <strong>Sample Preview Mode</strong> — your real data is untouched.
             </span>
           </div>
           <button
@@ -527,8 +538,7 @@ export default function App({ repo, initialMonthKey } = {}) {
               <Cloud size={16} />
             </span>
             <span>
-              <strong>Sync across your devices:</strong> Sign in with Google or
-              Email to access your real expenses on both laptop and phone.
+              <strong>Cloud Sync:</strong> Sign in to sync across devices.
             </span>
           </div>
           <div className="sync-nudge-actions">
@@ -664,7 +674,7 @@ export default function App({ repo, initialMonthKey } = {}) {
                   transactions={visibleTransactions}
                   filters={filters}
                   onFiltersChange={setFilters}
-                  onEdit={setEditingTransaction}
+                  onEdit={handleEditTransaction}
                   onDelete={handleDelete}
                   onExportCsv={handleExportVisible}
                   currency={currency}
@@ -678,16 +688,6 @@ export default function App({ repo, initialMonthKey } = {}) {
                 currency={currency}
               />
             </section>
-
-            <div className="entry-form-wrap">
-              <TransactionForm
-                editingTransaction={editingTransaction}
-                defaultDate={defaultDate}
-                onSubmit={handleFormSubmit}
-                onCancelEdit={() => setEditingTransaction(null)}
-                quickActionRequest={quickActionRequest}
-              />
-            </div>
           </>
         )}
 
@@ -734,6 +734,15 @@ export default function App({ repo, initialMonthKey } = {}) {
           </Suspense>
         )}
       </main>
+
+      <TransactionModal
+        open={txModalOpen}
+        initialType={txModalType}
+        editingTransaction={editingTransaction}
+        defaultDate={defaultDate}
+        onSubmit={handleFormSubmit}
+        onClose={handleCloseTxModal}
+      />
 
       {authModalOpen && (
         <Suspense fallback={null}>

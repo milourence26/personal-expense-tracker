@@ -18,7 +18,7 @@ const FIELD_IDS = {
   note: "tx-note",
 };
 
-function createInitialForm(editingTransaction, defaultDate) {
+function createInitialForm(editingTransaction, defaultDate, initialType = "expense") {
   if (editingTransaction) {
     return {
       type: editingTransaction.type,
@@ -30,10 +30,11 @@ function createInitialForm(editingTransaction, defaultDate) {
       note: editingTransaction.note ?? "",
     };
   }
+  const safeType = initialType === "income" ? "income" : "expense";
   return {
-    type: "expense",
+    type: safeType,
     amount: "",
-    categoryId: getDefaultCategoryId("expense"),
+    categoryId: getDefaultCategoryId(safeType),
     wallet: "",
     date: defaultDate,
     description: "",
@@ -46,10 +47,13 @@ export default function TransactionForm({
   defaultDate,
   onSubmit,
   onCancelEdit,
+  initialType = "expense",
+  embedded = false,
+  autoFocusAmount = false,
   quickActionRequest,
 }) {
   const [form, setForm] = useState(() =>
-    createInitialForm(editingTransaction, defaultDate),
+    createInitialForm(editingTransaction, defaultDate, initialType),
   );
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState("");
@@ -63,9 +67,15 @@ export default function TransactionForm({
   const prevEditingRef = useRef(editingTransaction);
 
   useEffect(() => {
+    if (autoFocusAmount && amountInputRef.current) {
+      amountInputRef.current.focus();
+    }
+  }, [autoFocusAmount]);
+
+  useEffect(() => {
     if (prevEditingRef.current !== editingTransaction) {
       prevEditingRef.current = editingTransaction;
-      setForm(createInitialForm(editingTransaction, defaultDate));
+      setForm(createInitialForm(editingTransaction, defaultDate, initialType));
       setErrors({});
       setSubmitError("");
       if (editingTransaction) {
@@ -76,7 +86,7 @@ export default function TransactionForm({
         amountInputRef.current?.focus();
       }
     }
-  }, [editingTransaction, defaultDate]);
+  }, [editingTransaction, defaultDate, initialType]);
 
   useEffect(() => {
     if (editingTransaction) return;
@@ -216,16 +226,13 @@ export default function TransactionForm({
   return (
     <section
       ref={sectionRef}
-      className="panel-card"
+      className={embedded ? "tx-form-embedded" : "panel-card"}
       aria-labelledby="tx-form-heading"
     >
       <div className="panel-header">
         <h2 className="panel-title" id="tx-form-heading">
           {isEditing ? "Edit Transaction" : "Add Transaction"}
         </h2>
-        <p className="panel-subtitle">
-          {isEditing ? "Update details and save" : "Record income or expense"}
-        </p>
       </div>
 
       <form className="tx-form" onSubmit={handleSubmit} noValidate>

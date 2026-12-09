@@ -53,7 +53,11 @@ describe("Personal Expense Tracker end-to-end integration", () => {
       screen.getByText(/no cash flow data in this 6-month window/i),
     ).toBeInTheDocument();
 
-    // Add a real expense and verify charts, breakdown, and history appear
+    // Click Log Expense to open the Transaction Modal, add a real expense, and verify modal closes + charts update
+    await user.click(screen.getByRole("button", { name: /log expense/i }));
+    expect(
+      screen.getByRole("dialog", { name: /add transaction/i }),
+    ).toBeInTheDocument();
     await user.type(screen.getByLabelText(/^amount$/i), "500.00");
     await user.selectOptions(screen.getByLabelText(/^category$/i), "healthcare");
     const dateInput = screen.getByLabelText(/^date$/i);
@@ -63,6 +67,9 @@ describe("Personal Expense Tracker end-to-end integration", () => {
     await user.click(screen.getByRole("button", { name: /add expense/i }));
 
     expect(await screen.findByText("Dental checkup")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("dialog", { name: /add transaction/i }),
+    ).not.toBeInTheDocument();
     const barChart = screen.getByTestId("cashflow-bar-chart");
     expect(barChart).toBeInTheDocument();
     expect(barChart).toHaveAttribute("aria-label");
@@ -77,8 +84,11 @@ describe("Personal Expense Tracker end-to-end integration", () => {
     });
     expect(within(breakdownList).getByText("Healthcare")).toBeInTheDocument();
 
-    // Edit the created transaction
+    // Edit the created transaction via modal
     await user.click(screen.getByRole("button", { name: /edit dental checkup/i }));
+    expect(
+      screen.getByRole("dialog", { name: /edit transaction/i }),
+    ).toBeInTheDocument();
     const descInput = screen.getByLabelText(/description/i);
     await user.clear(descInput);
     await user.type(descInput, "Dental cleaning");
