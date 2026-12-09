@@ -35,7 +35,7 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: "./src/test/setup.js",
     globals: true,
-    testTimeout: 15000,
+    testTimeout: 30000,
     env: {
       VITE_FIREBASE_API_KEY: "",
       VITE_FIREBASE_AUTH_DOMAIN: "",

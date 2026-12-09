@@ -59,6 +59,12 @@ function formatAuthError(raw) {
   if (raw.includes("auth/popup-closed-by-user")) {
     return "Google sign-in popup was closed before finishing.";
   }
+  if (raw.includes("auth/popup-blocked")) {
+    return "Your browser blocked the sign-in popup. Please allow popups for this site or use Email & Password sign-in.";
+  }
+  if (raw.includes("auth/operation-not-allowed")) {
+    return "This sign-in method isn't enabled yet in Firebase Authentication settings.";
+  }
   if (raw.includes("auth/unauthorized-domain")) {
     return "This domain isn't authorized in Firebase Auth settings yet.";
   }

@@ -3,12 +3,14 @@ import {
   EmailAuthProvider,
   GoogleAuthProvider,
   createUserWithEmailAndPassword,
+  getRedirectResult,
   linkWithCredential,
   linkWithPopup,
   onAuthStateChanged,
   signInWithCredential,
   signInWithEmailAndPassword,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
 } from "firebase/auth";
 import { getFirebaseServices } from "../services/firebase.js";
@@ -18,6 +20,7 @@ import {
 } from "../services/migrateUserData.js";
 
 const PROFILE_KEY = "personal-expense-tracker:guest-profile:v1";
+const PENDING_MIGRATION_KEY = "personal-expense-tracker:pending-migration:v1";
 
 function loadGuestName() {
   try {
@@ -52,6 +55,25 @@ function buildMigrationNotice({
   return `Merged ${parts.join(", ")} from your guest session into your account.`;
 }
 
+function savePendingMigration(payload) {
+  try {
+    window.sessionStorage.setItem(PENDING_MIGRATION_KEY, JSON.stringify(payload));
+  } catch {
+    // Ignore storage quota errors in restricted browsers.
+  }
+}
+
+function consumePendingMigration() {
+  try {
+    const raw = window.sessionStorage.getItem(PENDING_MIGRATION_KEY);
+    if (!raw) return null;
+    window.sessionStorage.removeItem(PENDING_MIGRATION_KEY);
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
 export function useAuth() {
   const services = getFirebaseServices();
   const isFirebase = Boolean(services?.auth);
@@ -67,6 +89,38 @@ export function useAuth() {
       setUser(nextUser);
     });
     return () => unsubscribe();
+  }, [services]);
+
+  // Complete any redirect-based Google sign-in (mobile/in-app browser fallback)
+  // and merge any snapshotted guest session data into the signed-in account.
+  useEffect(() => {
+    if (!services?.auth) return undefined;
+    let active = true;
+    getRedirectResult(services.auth)
+      .then(async (result) => {
+        if (!active || !result?.user?.uid) return;
+        const pending = consumePendingMigration();
+        if (pending && pending.anonUid !== result.user.uid) {
+          const merged = await mergeSnapshotIntoUser(
+            services.db,
+            result.user.uid,
+            pending.snapshot,
+          );
+          const msg = buildMigrationNotice(merged);
+          if (active && msg) setMigrationNotice(msg);
+        }
+      })
+      .catch((err) => {
+        if (!active) return;
+        if (err?.code && err.code !== "auth/no-current-user") {
+          setAuthError(
+            err instanceof Error ? err.message : "Google sign-in failed.",
+          );
+        }
+      });
+    return () => {
+      active = false;
+    };
   }, [services]);
 
   const setGuestName = useCallback((name) => {
@@ -150,39 +204,61 @@ export function useAuth() {
       const provider = new GoogleAuthProvider();
       const currentUser = services.auth.currentUser;
 
+      // IMPORTANT: Call linkWithPopup / signInWithPopup immediately inside the
+      // user-click gesture with ZERO preceding `await` so iOS Safari allows the popup.
       if (currentUser?.isAnonymous) {
         const anonUid = currentUser.uid;
-        const snapshot = await snapshotUserCloudData(services.db, anonUid);
-
         try {
-          // Upgrade anonymous session in-place if this Google account is new to the app.
           await linkWithPopup(currentUser, provider);
           return;
         } catch (linkErr) {
-          if (linkErr?.code !== "auth/credential-already-in-use") {
-            throw linkErr;
+          if (linkErr?.code === "auth/credential-already-in-use") {
+            // Existing Google account: currentUser is STILL the anonymous user,
+            // so we can snapshot guest data now and complete sign-in without a 2nd popup!
+            const snapshot = await snapshotUserCloudData(services.db, anonUid);
+            const pendingCred = GoogleAuthProvider.credentialFromError(linkErr);
+            const signedIn = pendingCred
+              ? await signInWithCredential(services.auth, pendingCred)
+              : await signInWithPopup(services.auth, provider);
+
+            if (signedIn?.user?.uid && signedIn.user.uid !== anonUid) {
+              const result = await mergeSnapshotIntoUser(
+                services.db,
+                signedIn.user.uid,
+                snapshot,
+              );
+              const msg = buildMigrationNotice(result);
+              if (msg) setMigrationNotice(msg);
+            }
+            return;
           }
 
-          // Existing Google account: sign into it and merge any guest session data cleanly.
-          const pendingCred = GoogleAuthProvider.credentialFromError(linkErr);
-          const signedIn = pendingCred
-            ? await signInWithCredential(services.auth, pendingCred)
-            : await signInWithPopup(services.auth, provider);
-
-          if (signedIn?.user?.uid && signedIn.user.uid !== anonUid) {
-            const result = await mergeSnapshotIntoUser(
-              services.db,
-              signedIn.user.uid,
-              snapshot,
-            );
-            const msg = buildMigrationNotice(result);
-            if (msg) setMigrationNotice(msg);
+          if (
+            linkErr?.code === "auth/popup-blocked" ||
+            linkErr?.code === "auth/operation-not-supported-in-this-environment"
+          ) {
+            const snapshot = await snapshotUserCloudData(services.db, anonUid);
+            savePendingMigration({ anonUid, snapshot });
+            await signInWithRedirect(services.auth, provider);
+            return;
           }
-          return;
+
+          throw linkErr;
         }
       }
 
-      await signInWithPopup(services.auth, provider);
+      try {
+        await signInWithPopup(services.auth, provider);
+      } catch (popupErr) {
+        if (
+          popupErr?.code === "auth/popup-blocked" ||
+          popupErr?.code === "auth/operation-not-supported-in-this-environment"
+        ) {
+          await signInWithRedirect(services.auth, provider);
+          return;
+        }
+        throw popupErr;
+      }
     } catch (err) {
       setAuthError(
         err instanceof Error ? err.message : "Google sign-in failed.",
