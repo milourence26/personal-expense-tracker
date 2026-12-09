@@ -192,4 +192,50 @@ describe("Personal Expense Tracker v2 features", () => {
     await user.click(submitBtn);
     expect(signInEmail).toHaveBeenCalledWith("test@example.com", "secret123");
   });
+
+  it("renders dismissible Quick Start card on empty workspace and interactive Help & Quick Start Guide modal", async () => {
+    const user = userEvent.setup();
+    const repo = createLocalTransactionRepo(
+      createMemoryStorage(),
+      "test:help-guide",
+      "2026-12",
+    );
+
+    render(<App repo={repo} initialMonthKey="2026-12" />);
+
+    // Quick Start onboarding card is visible on an empty workspace and dismissible
+    expect(
+      screen.getByRole("heading", { name: /quick start/i }),
+    ).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: /dismiss quick start guide/i }),
+    );
+    expect(
+      screen.queryByRole("heading", { name: /quick start/i }),
+    ).not.toBeInTheDocument();
+
+    // Topbar '?' button opens the Help & Quick Start Guide dialog with direct navigation actions
+    await user.click(
+      screen.getByRole("button", { name: /open help and quick guide/i }),
+    );
+    const dialog = screen.getByRole("dialog", {
+      name: /help & quick start guide/i,
+    });
+    expect(dialog).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(/log income & expenses/i),
+    ).toBeInTheDocument();
+
+    await user.click(
+      within(dialog).getByRole("button", {
+        name: /open budgets & automation/i,
+      }),
+    );
+    expect(
+      screen.queryByRole("dialog", { name: /help & quick start guide/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: /monthly category budgets/i }),
+    ).toBeInTheDocument();
+  });
 });

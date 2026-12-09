@@ -12,6 +12,8 @@ import BudgetsPanel from "./components/BudgetsPanel.jsx";
 import RecurringPanel from "./components/RecurringPanel.jsx";
 import DataTransferPanel from "./components/DataTransferPanel.jsx";
 import AuthModal from "./components/AuthModal.jsx";
+import HelpGuideModal from "./components/HelpGuideModal.jsx";
+import QuickStartCard from "./components/QuickStartCard.jsx";
 import { useTheme } from "./hooks/useTheme.js";
 import { useCurrency } from "./hooks/useCurrency.js";
 import { useTransactions } from "./hooks/useTransactions.js";
@@ -81,11 +83,37 @@ export default function App({ repo, initialMonthKey } = {}) {
 
   const [activeTab, setActiveTab] = useState("overview");
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [helpModalOpen, setHelpModalOpen] = useState(false);
+  const [quickStartDismissed, setQuickStartDismissed] = useState(() => {
+    try {
+      return (
+        window.localStorage.getItem(
+          "personal-expense-tracker:quickstart-dismissed:v1",
+        ) === "1"
+      );
+    } catch {
+      return false;
+    }
+  });
   const [syncNudgeDismissed, setSyncNudgeDismissed] = useState(false);
   const [quickActionRequest, setQuickActionRequest] = useState(null);
   const isSignedInAccount = Boolean(auth.user && !auth.user.isAnonymous);
   const showCloudSignInNudge =
     auth.isFirebase && !isSignedInAccount && !syncNudgeDismissed;
+  const showQuickStart =
+    !loading && transactions.length === 0 && !quickStartDismissed;
+
+  const handleDismissQuickStart = () => {
+    setQuickStartDismissed(true);
+    try {
+      window.localStorage.setItem(
+        "personal-expense-tracker:quickstart-dismissed:v1",
+        "1",
+      );
+    } catch {
+      // Ignore storage write errors.
+    }
+  };
   const [monthKey, setMonthKey] = useState(
     () => initialMonthKey ?? getCurrentMonthKey(),
   );
@@ -278,6 +306,7 @@ export default function App({ repo, initialMonthKey } = {}) {
         onTabChange={setActiveTab}
         alertCount={alertCount}
         onExportReport={handleExportVisible}
+        onOpenHelp={() => setHelpModalOpen(true)}
       />
 
       {showCloudSignInNudge && (
@@ -324,6 +353,18 @@ export default function App({ repo, initialMonthKey } = {}) {
       <main className="app-main">
         {activeTab === "overview" && (
           <>
+            {showQuickStart && (
+              <QuickStartCard
+                isSignedIn={isSignedInAccount}
+                onLogFirstEntry={() => handleQuickAction("expense")}
+                onOpenBudgets={() => setActiveTab("automation")}
+                onOpenSync={() => setAuthModalOpen(true)}
+                onOpenHelp={() => setHelpModalOpen(true)}
+                onLoadSample={handleLoadSampleData}
+                onDismiss={handleDismissQuickStart}
+              />
+            )}
+
             {dueRecurring.length > 0 && (
               <div className="automation-banner" role="status">
                 <div className="automation-banner-copy">
@@ -448,6 +489,15 @@ export default function App({ repo, initialMonthKey } = {}) {
         open={authModalOpen}
         onClose={() => setAuthModalOpen(false)}
         auth={auth}
+      />
+
+      <HelpGuideModal
+        open={helpModalOpen}
+        onClose={() => setHelpModalOpen(false)}
+        onActionLogExpense={() => handleQuickAction("expense")}
+        onActionOpenBudgets={() => setActiveTab("automation")}
+        onActionOpenSync={() => setAuthModalOpen(true)}
+        onActionOpenData={() => setActiveTab("data")}
       />
     </div>
   );

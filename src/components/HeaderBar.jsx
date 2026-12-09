@@ -3,6 +3,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
+  HelpCircle,
   LayoutDashboard,
   Moon,
   PiggyBank,
@@ -45,6 +46,7 @@ export default function HeaderBar({
   onTabChange,
   alertCount = 0,
   onExportReport,
+  onOpenHelp,
 }) {
   const isAllTime = monthKey === null;
   const activeMonthForShift = monthKey ?? getCurrentMonthKey();
@@ -128,6 +130,18 @@ export default function HeaderBar({
                 ))}
               </select>
             </label>
+          )}
+
+          {onOpenHelp && (
+            <button
+              type="button"
+              className="circle-icon-btn"
+              aria-label="Open help and quick guide"
+              title="Help & Quick Guide"
+              onClick={onOpenHelp}
+            >
+              <HelpCircle size={17} aria-hidden="true" />
+            </button>
           )}
 
           <button
