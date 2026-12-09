@@ -3,6 +3,4 @@ dist/
 coverage/
 .env
 .env.local
-.superpowers/
 .vercel/
-.vercel
