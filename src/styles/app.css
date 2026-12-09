@@ -3,10 +3,9 @@
    ========================================= */
 .dashboard-frame {
   display: grid;
-  grid-template-columns: 244px minmax(0, 1fr);
+  grid-template-columns: 248px minmax(0, 1fr);
   min-height: 100vh;
-  max-width: 1440px;
-  margin: 0 auto;
+  width: 100%;
 }
 
 .app-sidebar {
@@ -99,8 +98,10 @@
 
 .app-shell {
   width: 100%;
+  max-width: 1520px;
+  margin: 0 auto;
   min-width: 0;
-  padding: 20px 26px 40px;
+  padding: 20px 28px 40px;
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -346,11 +347,11 @@ code {
 }
 
 .brand-group.mobile-only-brand,
-.mobile-only-sample-btn {
+.circle-icon-btn.mobile-only-sample-btn {
   display: none;
 }
 
-.mobile-only-sample-btn.sample-active {
+.circle-icon-btn.mobile-only-sample-btn.sample-active {
   background: var(--color-warning-soft);
   border-color: rgba(180, 83, 9, 0.45);
   color: var(--color-warning);
@@ -2841,7 +2842,7 @@ input[type="date"].field-input {
     display: flex;
   }
 
-  .mobile-only-sample-btn {
+  .circle-icon-btn.mobile-only-sample-btn {
     display: inline-flex;
   }
 
