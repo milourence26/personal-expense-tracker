@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
-import { CheckCircle2, Cloud, Sparkles, X } from "lucide-react";
+import { CheckCircle2, Cloud, Eye, RotateCcw, Sparkles, X } from "lucide-react";
 import HeaderBar from "./components/HeaderBar.jsx";
 import SummaryCards from "./components/SummaryCards.jsx";
 import {
@@ -26,8 +26,9 @@ import {
   getCurrentMonthKey,
   getTodayDateString,
 } from "./domain/analytics.js";
-import { computeBudgetProgress } from "./domain/budgets.js";
+import { DEFAULT_DEMO_BUDGETS, computeBudgetProgress } from "./domain/budgets.js";
 import {
+  createSeedRecurringRules,
   findAutoPostableRecurringTransactions,
   findDueRecurringTransactions,
 } from "./domain/recurring.js";
@@ -66,34 +67,37 @@ export default function App({ repo, initialMonthKey } = {}) {
   const auth = useAuth();
   const syncUserId = auth.isFirebase ? (auth.user?.uid ?? null) : null;
   const {
-    transactions,
+    transactions: realTransactions,
     loading,
     error,
     mode,
-    addTransaction,
-    updateTransaction,
-    deleteTransaction,
-    clearAllTransactions,
-    loadSampleTransactions,
+    addTransaction: addRealTransaction,
+    updateTransaction: updateRealTransaction,
+    deleteTransaction: deleteRealTransaction,
+    clearAllTransactions: clearAllRealTransactions,
   } = useTransactions(repo);
   const {
-    budgets,
-    setCategoryBudget,
-    replaceBudgets,
-    clearBudgets,
-    loadSampleBudgets,
+    budgets: realBudgets,
+    setCategoryBudget: setRealCategoryBudget,
+    replaceBudgets: replaceRealBudgets,
+    clearBudgets: clearRealBudgets,
   } = useBudgets(syncUserId);
   const {
-    rules,
+    rules: realRules,
     autoPostEnabled,
     toggleAutoPost,
-    addRule,
-    toggleRule,
-    deleteRule,
-    replaceRules,
-    clearRules,
-    loadSampleRules,
+    addRule: addRealRule,
+    toggleRule: toggleRealRule,
+    deleteRule: deleteRealRule,
+    replaceRules: replaceRealRules,
+    clearRules: clearRealRules,
   } = useRecurringRules(syncUserId);
+
+  // Non-destructive Sample Preview Mode state (never overwrites real user data).
+  const [samplePreviewActive, setSamplePreviewActive] = useState(false);
+  const [previewTransactions, setPreviewTransactions] = useState([]);
+  const [previewBudgets, setPreviewBudgets] = useState({});
+  const [previewRules, setPreviewRules] = useState([]);
 
   const [activeTab, setActiveTab] = useState("overview");
   const [authModalOpen, setAuthModalOpen] = useState(false);
@@ -116,8 +120,16 @@ export default function App({ repo, initialMonthKey } = {}) {
   const isSignedInAccount = Boolean(auth.user && !auth.user.isAnonymous);
   const showCloudSignInNudge =
     auth.isFirebase && !isSignedInAccount && !syncNudgeDismissed;
+
+  const transactions = samplePreviewActive ? previewTransactions : realTransactions;
+  const budgets = samplePreviewActive ? previewBudgets : realBudgets;
+  const rules = samplePreviewActive ? previewRules : realRules;
+
   const showQuickStart =
-    !loading && transactions.length === 0 && !quickStartDismissed;
+    !samplePreviewActive &&
+    !loading &&
+    realTransactions.length === 0 &&
+    !quickStartDismissed;
 
   const handleDismissQuickStart = () => {
     setQuickStartDismissed(true);
@@ -142,14 +154,16 @@ export default function App({ repo, initialMonthKey } = {}) {
   });
   const [editingTransaction, setEditingTransaction] = useState(null);
 
-  // Automatic due-date recurring posting engine for the current month.
+  // Automatic due-date recurring posting engine (real data only — never mutates real DB during sample preview).
   useEffect(() => {
-    if (!autoPostEnabled || loading || rules.length === 0) return undefined;
+    if (samplePreviewActive || !autoPostEnabled || loading || realRules.length === 0) {
+      return undefined;
+    }
 
     const today = getTodayDateString();
     const dueNow = findAutoPostableRecurringTransactions(
-      rules,
-      transactions,
+      realRules,
+      realTransactions,
       today,
     ).filter((item) => !autoPostedKeysRef.current.has(item.recurringKey));
 
@@ -164,7 +178,7 @@ export default function App({ repo, initialMonthKey } = {}) {
       let postedCount = 0;
       for (const item of dueNow) {
         try {
-          await addTransaction(item);
+          await addRealTransaction(item);
           postedCount += 1;
         } catch {
           autoPostedKeysRef.current.delete(item.recurringKey);
@@ -182,7 +196,14 @@ export default function App({ repo, initialMonthKey } = {}) {
     return () => {
       cancelled = true;
     };
-  }, [autoPostEnabled, loading, rules, transactions, addTransaction]);
+  }, [
+    samplePreviewActive,
+    autoPostEnabled,
+    loading,
+    realRules,
+    realTransactions,
+    addRealTransaction,
+  ]);
 
   const periodLabel =
     monthKey === null ? "All Time" : formatMonthLabel(monthKey);
@@ -254,51 +275,143 @@ export default function App({ repo, initialMonthKey } = {}) {
     return today;
   }, [monthKey]);
 
+  // Unified CRUD handlers that route to sandboxed preview state when Sample Preview Mode is active.
+  const addActiveTransaction = async (payload) => {
+    if (samplePreviewActive) {
+      const now = Date.now();
+      const record = {
+        ...payload,
+        id: `preview_${now}_${Math.random().toString(36).slice(2, 7)}`,
+        createdAt: now,
+        updatedAt: now,
+      };
+      setPreviewTransactions((prev) => [record, ...prev]);
+      return record;
+    }
+    return addRealTransaction(payload);
+  };
+
+  const updateActiveTransaction = async (id, payload) => {
+    if (samplePreviewActive) {
+      const now = Date.now();
+      setPreviewTransactions((prev) =>
+        prev.map((tx) => (tx.id === id ? { ...tx, ...payload, updatedAt: now } : tx)),
+      );
+      return { ...payload, id, updatedAt: now };
+    }
+    return updateRealTransaction(id, payload);
+  };
+
+  const deleteActiveTransaction = async (id) => {
+    if (samplePreviewActive) {
+      setPreviewTransactions((prev) => prev.filter((tx) => tx.id !== id));
+      return;
+    }
+    await deleteRealTransaction(id);
+  };
+
+  const setActiveCategoryBudget = (categoryId, limitCents) => {
+    if (samplePreviewActive) {
+      setPreviewBudgets((prev) => {
+        const next = { ...prev };
+        if (!limitCents || limitCents <= 0) {
+          delete next[categoryId];
+        } else {
+          next[categoryId] = limitCents;
+        }
+        return next;
+      });
+      return;
+    }
+    setRealCategoryBudget(categoryId, limitCents);
+  };
+
+  const addActiveRule = (ruleInput) => {
+    if (samplePreviewActive) {
+      setPreviewRules((prev) => [
+        {
+          ...ruleInput,
+          id: `preview_rec_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          active: true,
+        },
+        ...prev,
+      ]);
+      return;
+    }
+    addRealRule(ruleInput);
+  };
+
+  const toggleActiveRule = (id) => {
+    if (samplePreviewActive) {
+      setPreviewRules((prev) =>
+        prev.map((r) => (r.id === id ? { ...r, active: !r.active } : r)),
+      );
+      return;
+    }
+    toggleRealRule(id);
+  };
+
+  const deleteActiveRule = (id) => {
+    if (samplePreviewActive) {
+      setPreviewRules((prev) => prev.filter((r) => r.id !== id));
+      return;
+    }
+    deleteRealRule(id);
+  };
+
   const handleFormSubmit = async (normalized) => {
     if (editingTransaction) {
-      await updateTransaction(editingTransaction.id, normalized);
+      await updateActiveTransaction(editingTransaction.id, normalized);
       setEditingTransaction(null);
     } else {
-      await addTransaction(normalized);
+      await addActiveTransaction(normalized);
     }
   };
 
   const handleDelete = async (id) => {
-    await deleteTransaction(id);
+    await deleteActiveTransaction(id);
     if (editingTransaction?.id === id) {
       setEditingTransaction(null);
     }
   };
 
-  const handleClearAll = async () => {
-    setEditingTransaction(null);
-    autoPostedKeysRef.current.clear();
-    setAutoPostNotice("");
-    clearBudgets();
-    clearRules();
-    await clearAllTransactions();
-  };
-
-  const handleLoadSampleData = async () => {
+  const handleEnterSamplePreview = async () => {
     setEditingTransaction(null);
     const targetMonth = monthKey ?? getCurrentMonthKey();
-    loadSampleBudgets();
-    loadSampleRules();
-    if (loadSampleTransactions) {
-      await loadSampleTransactions(targetMonth);
+    setPreviewTransactions(createSeedTransactions(targetMonth));
+    setPreviewBudgets({ ...DEFAULT_DEMO_BUDGETS });
+    setPreviewRules(createSeedRecurringRules());
+    setSamplePreviewActive(true);
+  };
+
+  const handleExitSamplePreview = () => {
+    setEditingTransaction(null);
+    setSamplePreviewActive(false);
+    setPreviewTransactions([]);
+    setPreviewBudgets({});
+    setPreviewRules([]);
+  };
+
+  const handleClearAll = async () => {
+    setEditingTransaction(null);
+    if (samplePreviewActive) {
+      handleExitSamplePreview();
       return;
     }
-    const sampleRows = createSeedTransactions(targetMonth);
-    for (const row of sampleRows) {
-      const { id: _ignoredId, createdAt: _c, updatedAt: _u, ...payload } = row;
-      await addTransaction(payload);
-    }
+    autoPostedKeysRef.current.clear();
+    setAutoPostNotice("");
+    clearRealBudgets();
+    clearRealRules();
+    await clearAllRealTransactions();
   };
 
   const handleRestoreBackup = async (backup) => {
     setEditingTransaction(null);
+    if (samplePreviewActive) {
+      handleExitSamplePreview();
+    }
     autoPostedKeysRef.current.clear();
-    await clearAllTransactions();
+    await clearAllRealTransactions();
     for (const tx of backup.transactions) {
       if (
         tx &&
@@ -309,7 +422,7 @@ export default function App({ repo, initialMonthKey } = {}) {
         typeof tx.date === "string" &&
         typeof tx.description === "string"
       ) {
-        await addTransaction({
+        await addRealTransaction({
           type: tx.type,
           amountCents: tx.amountCents,
           categoryId: tx.categoryId,
@@ -321,22 +434,25 @@ export default function App({ repo, initialMonthKey } = {}) {
         });
       }
     }
-    replaceBudgets(backup.budgets);
-    replaceRules(backup.recurringRules);
+    replaceRealBudgets(backup.budgets);
+    replaceRealRules(backup.recurringRules);
   };
 
   const handlePostRecurring = async (items) => {
     for (const item of items) {
-      if (item.recurringKey) {
+      if (!samplePreviewActive && item.recurringKey) {
         autoPostedKeysRef.current.add(item.recurringKey);
       }
-      await addTransaction(item);
+      await addActiveTransaction(item);
     }
   };
 
   const handleImportRows = async (rows) => {
+    if (samplePreviewActive) {
+      handleExitSamplePreview();
+    }
     for (const row of rows) {
-      await addTransaction(row);
+      await addRealTransaction(row);
     }
   };
 
@@ -374,7 +490,33 @@ export default function App({ repo, initialMonthKey } = {}) {
         onOpenHelp={() => setHelpModalOpen(true)}
       />
 
-      {showCloudSignInNudge && (
+      {samplePreviewActive && (
+        <div
+          className="sample-preview-banner"
+          role="region"
+          aria-label="Sample preview mode"
+        >
+          <div className="sample-preview-copy">
+            <span className="sample-preview-icon" aria-hidden="true">
+              <Eye size={16} />
+            </span>
+            <span>
+              <strong>Sample Preview Mode:</strong> Exploring example data — your
+              real records are safe and untouched.
+            </span>
+          </div>
+          <button
+            type="button"
+            className="btn-primary btn-compact"
+            onClick={handleExitSamplePreview}
+          >
+            <RotateCcw size={14} aria-hidden="true" />
+            <span>Back to Real Data</span>
+          </button>
+        </div>
+      )}
+
+      {showCloudSignInNudge && !samplePreviewActive && (
         <div
           className="sync-nudge-banner"
           role="region"
@@ -459,7 +601,7 @@ export default function App({ repo, initialMonthKey } = {}) {
                 onOpenBudgets={() => setActiveTab("automation")}
                 onOpenSync={() => setAuthModalOpen(true)}
                 onOpenHelp={() => setHelpModalOpen(true)}
-                onLoadSample={handleLoadSampleData}
+                onLoadSample={handleEnterSamplePreview}
                 onDismiss={handleDismissQuickStart}
               />
             )}
@@ -513,7 +655,7 @@ export default function App({ repo, initialMonthKey } = {}) {
               className="workspace-bento-grid"
               aria-label="Transactions and category insights"
             >
-              {loading ? (
+              {loading && !samplePreviewActive ? (
                 <section className="panel-card" aria-busy="true">
                   <p className="panel-subtitle">Loading transactions...</p>
                 </section>
@@ -556,7 +698,7 @@ export default function App({ repo, initialMonthKey } = {}) {
                 budgetProgress={budgetProgress}
                 periodLabel={periodLabel}
                 currency={currency}
-                onSetBudget={setCategoryBudget}
+                onSetBudget={setActiveCategoryBudget}
               />
               <RecurringPanel
                 rules={rules}
@@ -565,9 +707,9 @@ export default function App({ repo, initialMonthKey } = {}) {
                 currency={currency}
                 autoPostEnabled={autoPostEnabled}
                 onToggleAutoPost={toggleAutoPost}
-                onAddRule={addRule}
-                onToggleRule={toggleRule}
-                onDeleteRule={deleteRule}
+                onAddRule={addActiveRule}
+                onToggleRule={toggleActiveRule}
+                onDeleteRule={deleteActiveRule}
                 onPostDue={handlePostRecurring}
               />
             </div>
@@ -582,10 +724,12 @@ export default function App({ repo, initialMonthKey } = {}) {
               budgets={budgets}
               rules={rules}
               periodLabel={periodLabel}
+              samplePreviewActive={samplePreviewActive}
               onImportRows={handleImportRows}
               onRestoreBackup={handleRestoreBackup}
               onClearAll={handleClearAll}
-              onLoadSampleData={handleLoadSampleData}
+              onLoadSampleData={handleEnterSamplePreview}
+              onExitSamplePreview={handleExitSamplePreview}
             />
           </Suspense>
         )}

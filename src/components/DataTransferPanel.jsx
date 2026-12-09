@@ -3,6 +3,7 @@ import {
   Database,
   Download,
   FileSpreadsheet,
+  RotateCcw,
   Sparkles,
   Trash2,
   Upload,
@@ -36,10 +37,12 @@ export default function DataTransferPanel({
   budgets = {},
   rules = [],
   periodLabel,
+  samplePreviewActive = false,
   onImportRows,
   onRestoreBackup,
   onClearAll,
   onLoadSampleData,
+  onExitSamplePreview,
 }) {
   const [preview, setPreview] = useState(null);
   const [importing, setImporting] = useState(false);
@@ -311,16 +314,31 @@ export default function DataTransferPanel({
             </label>
           )}
 
-          {onLoadSampleData && (
+          {samplePreviewActive && onExitSamplePreview ? (
             <button
               type="button"
-              className="btn-secondary"
+              className="btn-primary btn-compact"
               disabled={busyWorkspace}
-              onClick={handleLoadSampleClick}
+              onClick={() => {
+                onExitSamplePreview();
+                setBackupMessage("Returned to your real workspace data.");
+              }}
             >
-              <Sparkles size={15} aria-hidden="true" />
-              Load Sample Data
+              <RotateCcw size={15} aria-hidden="true" />
+              Back to Real Data
             </button>
+          ) : (
+            onLoadSampleData && (
+              <button
+                type="button"
+                className="btn-secondary"
+                disabled={busyWorkspace}
+                onClick={handleLoadSampleClick}
+              >
+                <Sparkles size={15} aria-hidden="true" />
+                Load Sample Data
+              </button>
+            )
           )}
 
           {onClearAll && !confirmClear && (

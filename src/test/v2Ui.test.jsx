@@ -245,4 +245,46 @@ describe("Personal Expense Tracker v2 features", () => {
       await screen.findByRole("heading", { name: /monthly category budgets/i }),
     ).toBeInTheDocument();
   });
+
+  it("keeps Sample Preview non-destructive and restores untouched real data via Back to Real Data", async () => {
+    const user = userEvent.setup();
+    const repo = createLocalTransactionRepo(
+      createMemoryStorage(),
+      "test:sample-preview-safe",
+      "2026-12",
+    );
+
+    await repo.add({
+      type: "expense",
+      amountCents: 18500,
+      categoryId: "food",
+      date: "2026-12-09",
+      description: "My real iced coffee",
+      wallet: "GCash",
+      note: "",
+    });
+
+    render(<App repo={repo} initialMonthKey="2026-12" />);
+    expect(await screen.findByText("My real iced coffee")).toBeInTheDocument();
+
+    // Enter Sample Preview from Import & Export tab
+    await user.click(screen.getByRole("button", { name: /import & export/i }));
+    await user.click(
+      await screen.findByRole("button", { name: /load sample data/i }),
+    );
+    expect(screen.getByText(/sample preview mode/i)).toBeInTheDocument();
+
+    // Verify sample data is shown on Overview (real data temporarily hidden)
+    await user.click(screen.getByRole("button", { name: /^overview$/i }));
+    expect(screen.getByText("Apartment rent")).toBeInTheDocument();
+    expect(screen.queryByText("My real iced coffee")).not.toBeInTheDocument();
+
+    // Click Back to Real Data -> sample data disappears, real data returns intact!
+    await user.click(
+      screen.getByRole("button", { name: /back to real data/i }),
+    );
+    expect(screen.queryByText(/sample preview mode/i)).not.toBeInTheDocument();
+    expect(screen.queryByText("Apartment rent")).not.toBeInTheDocument();
+    expect(screen.getByText("My real iced coffee")).toBeInTheDocument();
+  });
 });
